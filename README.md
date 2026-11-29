@@ -11,7 +11,7 @@ Página que lê o arquivo de log de combate do **World of Warcraft: Forever** e 
 
 **Cura** — para cada magia de cura:
 - crítico, média normal e crítica, cura total, cura efetiva e overheal;
-- cura por segundo, mana recuperada e quem você curou.
+- cura por segundo, quem você curou e de onde vem a sua mana (totens, bênçãos, talentos, poções).
 
 Totens contam como do jogador que os invocou (o log registra a invocação).
 

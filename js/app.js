@@ -26,7 +26,7 @@ function glifoDe(h) {
   if (n.includes("windfury")) return "vento";
   if (n.includes("totem")) return "totem";
   if (n.includes("shield")) return "escudo";
-  if (h.tipo === "heal" || h.tipo === "hot") return "gota";
+  if (h.tipo === "heal" || h.tipo === "hot" || h.tipo === "mana") return "gota";
   if (h.tipo === "dot" && escolaDe(h.escola).bit === 1) return "gota";
   return escolaDe(h.escola).glifo;
 }
@@ -153,6 +153,19 @@ function linhaAlvo(a, total, maior, euGuid) {
     <td>${num(a.efetiva)}</td>
     <td class="${over !== null && over >= 30 ? "f" : ""}">${fpct(over)}</td>
     <td>${fpct(pct(a.efetiva, total))}</td>
+  </tr>`;
+}
+
+function linhaMana(m, total, maior, euGuid) {
+  const w = maior ? Math.max(1, 100 * m.total / maior) : 0;
+  const eu = m.deGuid === euGuid;
+  return `<tr class="lin"${attrCor(m)} style="--c:${corDe(m)};--w:${w.toFixed(1)}%">
+    ${celulaNome(m)}
+    <td>${eu ? '<span class="voce">você</span>' : esc(nomeCurto(m.de))}</td>
+    <td>${num(m.n)}</td>
+    <td>${num(m.total)}</td>
+    <td class="${m.perdida && pct(m.perdida, m.total + m.perdida) >= 30 ? "f" : ""}">${m.perdida ? num(m.perdida) : "—"}</td>
+    <td>${fpct(pct(m.total, total))}</td>
   </tr>`;
 }
 
@@ -337,6 +350,10 @@ function mostrarCura(j) {
   const vazio = !curas.length;
   $("#cura-vazia").hidden = !vazio;
   for (const s of ["#figsCura", "#origem-cura", "#curas", "#alvos"]) $(s).hidden = vazio;
+  const fontes = Object.values(j.fontesMana).sort((a, b) => b.total - a.total);
+  $("#sec-mana").hidden = !fontes.length;
+  $("#tabelaMana").innerHTML = `<thead><tr><th>Fonte</th><th>Quem deu</th><th>Vezes</th><th>Mana recuperada</th><th>Desperdiçada</th><th>% do total</th></tr></thead><tbody>` +
+    fontes.map(m => linhaMana(m, j.mana, fontes[0] ? fontes[0].total : 0, j.guid)).join("") + "</tbody>";
   if (vazio) return;
   const nCuras = curas.reduce((s, h) => s + h.n, 0), nCrit = curas.reduce((s, h) => s + h.crit, 0);
   const overTotal = curas.reduce((s, h) => s + h.overheal, 0);
@@ -392,6 +409,8 @@ function copiarResumo() {
     for (const h of Object.values(j.curas).sort((a, b) => b.efetiva - a.efetiva)) {
       linhas.push(`${h.nome}: ${h.n} curas, crit ${fpct(pct(h.crit, h.n))}, overheal ${fpct(pct(h.overheal, h.total))}, efetiva ${num(h.efetiva)}`);
     }
+    const fontes = Object.values(j.fontesMana).sort((a, b) => b.total - a.total);
+    if (fontes.length) linhas.push(`Mana recuperada ${num(j.mana)}: ` + fontes.map(m => `${m.nome} ${num(m.total)}`).join(", "));
   } else {
     for (const h of Object.values(j.habs).sort((a, b) => b.dano - a.dano)) {
       linhas.push(`${h.nome}: ${h.tent} tent., crit ${fpct(pct(h.crit, h.acertos))}, errou ${fpct(pct(h.miss, h.tent))}, esquiva ${fpct(pct(h.dodge, h.tent))}, aparo ${fpct(pct(h.parry, h.tent))}, dano ${num(h.dano)}`);

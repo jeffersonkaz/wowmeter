@@ -39,7 +39,7 @@ function jogador(est, guid, nome) {
   let j = est.jogadores[guid];
   if (!j) {
     j = est.jogadores[guid] = { guid, nome, habs: {}, curas: {}, alvos: {},
-      contra: novaHab("Golpes recebidos", "contra"), mana: 0, manaPerdida: 0,
+      contra: novaHab("Golpes recebidos", "contra"), mana: 0, manaPerdida: 0, fontesMana: {},
       eventos: 0, inicio: null, fim: null, ativo: 0, ultimoT: null };
   }
   return j;
@@ -122,9 +122,18 @@ function feed(est, linha) {
     const e = f.length;
     if (+f[e - 2] !== 0) return; // só mana (tipo de poder 0)
     const j = jogador(est, f[5], f[6]);
-    const valor = +f[e - 4] || 0, perdida = +f[e - 3] || 0;
-    j.mana += Math.max(0, valor - perdida);
+    const valor = +f[e - 4] || 0, perdida = +f[e - 3] || 0, ganho = Math.max(0, valor - perdida);
+    j.mana += ganho;
     j.manaPerdida += perdida;
+    // Fonte: magia + quem deu. Totem de dono desconhecido vira uma linha só (cada totem tem GUID novo)
+    const totemSemDono = !dono && !deJogador;
+    const deGuid = totemSemDono ? "npc:" + f[2] : origemGuid;
+    const chave = f[10] + "|" + deGuid;
+    const m = j.fontesMana[chave] || (j.fontesMana[chave] = { nome: f[10], tipo: "mana", spellId: +f[9] || 0,
+      escola: parseInt(f[11], 16) || 1, de: totemSemDono ? f[2] : origemNome, deGuid, n: 0, total: 0, perdida: 0 });
+    m.n++;
+    m.total += ganho;
+    m.perdida += perdida;
     return;
   }
 

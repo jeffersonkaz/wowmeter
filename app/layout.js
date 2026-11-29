@@ -9,7 +9,7 @@ const ubuntu = Ubuntu({ subsets: ["latin"], weight: ["700"], variable: "--font-t
 
 export const metadata = {
   metadataBase: new URL("https://wowmeter.com.br"),
-  title: "Relatório de combate",
+  title: { default: "WoW Meter", template: "%s · WoW Meter" },
   description: "Dano e cura de cada habilidade — crítico, erro, esquiva, aparo, glancing e overheal — lidos do log de combate do WoW Forever.",
 };
 

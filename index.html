@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de combate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: relatório de combate no estilo dos guias do WoW Forever — sóbrio, dourado envelhecido, pergaminho.
+   IDEA: a página de um guia de fã: cabeçalho de madeira escura, hero com paisagem esmaecida, faixa de números emoldurada.
+   PICTURE: o hero (imagem do usuário) e a tabela com barras de dano por habilidade.
+   COLOUR and TYPE: #100C08 fundo, #21180F caixas, #F2DFBA pergaminho, #EDBC68 dourado, bronze #74532A nas linhas de 1px. Georgia + Inter + Arial.
+   LAYOUT: cabeçalho 2 faixas; hero 460px com a arte do Jefferson à direita; faixa de números; seções com chamada + título; tabela; como gravar. */
+:root{color-scheme:dark;
+  --bg:#100c08;--caixa:#21180f;--caixa2:#1a120c;--ink:#f2dfba;--ink2:#c5b392;--ouro:#edbc68;--ouro2:#c38b3c;--logo:#ffe1a3;
+  --bronze:#74532a;--div:rgba(108,76,40,.4);--linha-topo:rgba(167,120,62,.5);--fail:#ef7a5f;--crit:#f2c14e;
+  --serif:Georgia,"Times New Roman",serif;--sans:Inter,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 var(--sans);overflow-x:clip}
+a{color:var(--ouro)}
+.wrap{max-width:calc(1240px + 2 * max(3vw,16px));margin:0 auto;padding:0 max(3vw,16px)}
+
+/* Cabeçalho */
+header.topo{background:radial-gradient(at 12% 40%,rgba(100,64,36,.22),transparent 44%),linear-gradient(#291b12,#191009);border-bottom:1px solid var(--linha-topo);box-shadow:0 8px 26px rgba(0,0,0,.33);position:relative;z-index:2}
+.marca{display:flex;align-items:center;gap:14px;padding:16px 0 12px;text-decoration:none}
+.marca svg{width:40px;height:40px;flex:none}
+.marca b{display:block;font:700 clamp(20px,2.4vw,26px)/1.1 var(--serif);color:var(--logo);letter-spacing:.66px;text-shadow:0 2px 2px #000,0 0 20px rgba(214,141,41,.15)}
+.marca small{display:block;font:600 9.5px/1.6 var(--sans);color:#dbb77b;letter-spacing:1.5px;text-transform:uppercase}
+nav.menu{display:flex;flex-wrap:wrap;justify-content:center;border-top:1px solid rgba(167,120,62,.18)}
+nav.menu a{display:flex;align-items:center;gap:8px;padding:12px 22px;color:#ead7b6;font:600 14.4px/1.7 var(--sans);text-decoration:none;border-left:1px solid var(--div)}
+nav.menu a:first-child{border-left:0}
+nav.menu a:hover,nav.menu a:focus-visible{color:var(--logo)}
+
+/* Hero */
+.hero{position:relative;isolation:isolate;min-height:460px;border-bottom:1px solid var(--bronze);overflow:hidden;background:linear-gradient(115deg,#120c08 0%,#1d150e 45%,#2a2a2a 100%)}
+.hero-art{position:absolute;top:0;right:0;height:100%;width:60%;object-fit:cover;object-position:50% 22%;z-index:-2;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
+@media(max-width:900px){.hero-art{width:100%;-webkit-mask-image:none;mask-image:none;opacity:.5}}
+.hero-sombra{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(12,9,6,.96),rgba(15,10,6,.72) 40%,rgba(16,10,7,.08) 80%),linear-gradient(0deg,var(--bg),transparent 45%)}
+.hero .wrap{padding-top:28px;padding-bottom:34px}
+.trilha{font-size:13px;color:var(--ink2);margin:0 0 22px}
+.chamada{font:750 12px/1.7 var(--sans);letter-spacing:1.92px;text-transform:uppercase;color:var(--ouro);margin:0 0 8px}
+h1{font:400 clamp(44px,6.2vw,80px)/1.04 var(--serif);letter-spacing:-2px;color:var(--ink);margin:0 0 18px;text-wrap:balance}
+.hero p.intro{font-size:18px;line-height:1.55;max-width:720px;margin:0 0 26px}
+.botoes{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:47px;padding:13px 20px;border-radius:3px;font:700 14px/1.4 var(--sans);cursor:pointer;text-decoration:none;border:1px solid #e9c274;background:linear-gradient(110deg,#efd08b,#ce9345);color:#211307}
+.btn.sec{background:var(--caixa2);border-color:#ab7833;color:var(--ouro)}
+.btn:focus-visible,select:focus-visible{outline:2px solid var(--logo);outline-offset:3px}
+#zona.sobre{box-shadow:0 0 0 3px rgba(239,208,139,.45),0 0 24px rgba(239,208,139,.35)}
+#estado{font-size:12px;color:var(--ink2);margin:0;min-height:20px}
+
+/* Faixa de números */
+.faixa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));background:var(--caixa);border:1px solid var(--bronze);box-shadow:0 15px 35px rgba(0,0,0,.2)}
+.fig1{padding:21px 22px;border-right:1px solid var(--div);border-bottom:1px solid var(--div);margin:0 -1px -1px 0}
+.fig1 dt{font:700 11px/1.4 Arial,sans-serif;letter-spacing:1.32px;text-transform:uppercase;color:var(--ouro)}
+.fig1 dd{margin:8px 0 4px;font:400 clamp(24px,2.6vw,30px)/1.2 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+.fig1 small{display:block;font:13px/1.5 Arial,sans-serif;color:var(--ink2)}
+#defesa{grid-template-columns:repeat(6,minmax(0,1fr))}
+#defesa .fig1{padding:21px 18px}
+@media(max-width:1000px){#defesa{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){#defesa{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Barra de controles (estilo menu de seções) */
+.ctrl{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;padding:22px 0;border-bottom:1px solid rgba(119,84,43,.47);margin-bottom:40px}
+.ctrl label{font:700 13px Arial,sans-serif;color:var(--ouro)}
+select{font:600 15px var(--sans);min-height:44px;padding:0 12px;border-radius:3px;border:1px solid #ab7833;background:var(--caixa2);color:var(--ink)}
+.ctrl .btn{min-height:44px;padding:10px 16px}
+.periodo{font:13px Arial,sans-serif;color:var(--ink2)}
+
+/* Seções */
+section.sec{padding:clamp(34px,4vw,56px) 0 0}
+h2{font:400 clamp(28px,3vw,38px)/1.15 var(--serif);color:var(--ink);margin:0 0 18px;text-wrap:balance}
+.comp{display:flex;height:22px;border:1px solid var(--bronze);background:var(--caixa);margin:4px 0 12px}
+.comp span{display:block;height:100%;background:var(--c);border-right:1px solid var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2)}
+.chips span{display:inline-flex;align-items:center;gap:7px;padding:3px 0}
+.chips i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:2px;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.chips i svg{width:15px;height:15px}
+.chips i img{display:none;width:22px;height:22px;border-radius:2px}
+.chips i.img{background:none}.chips i.img img{display:block}.chips i.img svg{display:none}
+
+/* Tabela */
+.scroll{overflow-x:auto;border:1px solid var(--bronze);background:var(--caixa)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:12px 10px;border-bottom:1px solid rgba(115,80,44,.4);text-align:right;white-space:nowrap;font-size:15px;line-height:1.6}
+th{font-weight:700;color:var(--ouro);vertical-align:bottom;background:var(--caixa)}
+td{color:var(--ink)}
+tbody tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:190px;padding-left:14px}
+th:last-child,td:last-child{padding-right:14px}
+td.f{color:var(--fail)}
+tbody tr.lin{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent) 0 var(--w),transparent var(--w))}
+tbody tr.lin:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,transparent) 0 var(--w),rgba(255,225,163,.04) var(--w))}
+.barra,.share{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.barra{min-width:92px}
+.barra i{display:block;height:6px;background:var(--crit);min-width:2px}
+.share i{display:block;height:6px;background:var(--c);min-width:2px}
+.hab{display:flex;align-items:center;gap:12px}
+.ico{flex:none;width:38px;height:38px;border-radius:3px;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,225,163,.25)}
+.ico svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.ico img{display:none;width:38px;height:38px;border-radius:3px}
+.ico.img{background:none;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.5)}
+.ico.img img{display:block}.ico.img svg{display:none}
+.branco svg{filter:invert(.85)}
+a.wh{color:inherit;text-decoration:none;font-weight:600}
+a.wh:hover{color:var(--logo)}
+.comp span,.share i,.chips i{transition:background-color .4s}
+.nota{color:var(--ink2);font-size:14px;margin:14px 0 0;max-width:900px}
+.vazio{color:var(--ink2)}
+#resultado[hidden]{display:none}
+
+/* Como gravar (lista numerada) */
+ol.passos{list-style:none;margin:0;padding:0;max-width:820px}
+ol.passos li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:21px 0;border-bottom:1px solid var(--div)}
+ol.passos span{font:400 26px/1.3 var(--sans);color:var(--ouro2)}
+code{background:var(--caixa);border:1px solid var(--div);padding:1px 6px;border-radius:3px;color:var(--logo);overflow-wrap:anywhere}
+footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
+
+#tip{position:fixed;z-index:20;max-width:340px;background:#120c08;color:var(--ink);border:1px solid var(--bronze);border-radius:3px;padding:10px 12px;font-size:14px;line-height:1.45;white-space:pre-line;pointer-events:none;display:none;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+#tip b{display:block;color:var(--logo);font:400 17px/1.3 var(--serif);margin-bottom:4px}
+@media(max-width:700px){nav.menu a{padding:10px 12px;font-size:13px}.fig1{padding:16px}}
+@media(prefers-reduced-motion:reduce){.comp span,.share i,.chips i{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-espada" viewBox="0 0 24 24"><path fill="#fff" d="M20 2h2v2.5L11.5 15 9 12.5 19.5 2zM8.3 13.7l2 2-1.6 1.6 1.6 1.6-1.4 1.4-1.6-1.6L4.4 21.6 2.4 19.6l2.9-2.9-1.6-1.6 1.4-1.4 1.6 1.6z"/></symbol>
+  <symbol id="g-fogo" viewBox="0 0 24 24"><path fill="#fff" d="M12.5 2c.8 3.6 6 6.3 6 12a6.5 6.5 0 0 1-13 0c0-3.1 1.9-5.3 3.2-7.2.4 2.1 1.4 3.4 3 3.6-1.1-3 .2-6.1.8-8.4z"/></symbol>
+  <symbol id="g-raio" viewBox="0 0 24 24"><path fill="#fff" d="M14 2 4.5 13.5H11L9 22l10.5-12.5H13z"/></symbol>
+  <symbol id="g-gelo" viewBox="0 0 24 24"><g fill="#fff"><rect x="11" y="2" width="2" height="20" rx="1"/><rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(60 12 12)"/><rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(120 12 12)"/></g></symbol>
+  <symbol id="g-sagrado" viewBox="0 0 24 24"><g fill="#fff"><circle cx="12" cy="12" r="4.2"/><rect x="11.1" y="1.5" width="1.8" height="4.5" rx=".9"/><rect x="11.1" y="18" width="1.8" height="4.5" rx=".9"/><rect x="1.5" y="11.1" width="4.5" height="1.8" rx=".9"/><rect x="18" y="11.1" width="4.5" height="1.8" rx=".9"/><rect x="11.1" y="1.5" width="1.8" height="4.5" rx=".9" transform="rotate(45 12 12)"/><rect x="11.1" y="18" width="1.8" height="4.5" rx=".9" transform="rotate(45 12 12)"/><rect x="1.5" y="11.1" width="4.5" height="1.8" rx=".9" transform="rotate(45 12 12)"/><rect x="18" y="11.1" width="4.5" height="1.8" rx=".9" transform="rotate(45 12 12)"/></g></symbol>
+  <symbol id="g-sombra" viewBox="0 0 24 24"><path fill="#fff" d="M15 2.5a9.5 9.5 0 1 0 6.5 16A8 8 0 0 1 15 2.5z"/></symbol>
+  <symbol id="g-arcano" viewBox="0 0 24 24"><path fill="#fff" d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></symbol>
+  <symbol id="g-vento" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M3 8.5h10.5a3 3 0 1 0-3-3"/><path d="M3 12.5h14a3 3 0 1 1-3 3"/><path d="M3 16.5h6"/></g></symbol>
+  <symbol id="g-escudo" viewBox="0 0 24 24"><path fill="#fff" d="M12 2 20 5v6.2c0 5-3.4 9-8 10.8-4.6-1.8-8-5.8-8-10.8V5z"/></symbol>
+  <symbol id="g-totem" viewBox="0 0 24 24"><path fill="#fff" d="M8.5 2.5h7v6h-7zM5 4h2.5v3H5zM16.5 4H19v3h-2.5zM10 9.5h4V20h3v2H7v-2h3z"/></symbol>
+  <symbol id="g-gota" viewBox="0 0 24 24"><path fill="#fff" d="M12 2.5c3 4.2 6.5 8 6.5 12a6.5 6.5 0 0 1-13 0c0-4 3.5-7.8 6.5-12z"/></symbol>
+</svg>
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="#inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe1a3"/><stop offset="1" stop-color="#b9782f"/></linearGradient></defs><path d="M20 3 34 9v10c0 9-6 15-14 18C12 34 6 28 6 19V9z" fill="#2a1b10" stroke="url(#lg)" stroke-width="2"/><path d="M21.5 9 13 22h6l-2 9 9-13h-6z" fill="url(#lg)"/></svg>
+      <span><b>RELATÓRIO DE COMBATE</b><small>WoW Forever · análise do log de combate</small></span>
+    </a>
+  </div>
+  <nav class="menu" aria-label="Seções">
+    <a href="#resumo">Resumo</a>
+    <a href="#origem">De onde vem o dano</a>
+    <a href="#habilidades">Habilidades</a>
+    <a href="#defesa-sec">Contra você</a>
+    <a href="#como">Como gravar</a>
+  </nav>
+</header>
+
+<main id="inicio">
+  <section class="hero">
+    <img class="hero-art" src="hero.avif" alt="" onerror="this.remove()">
+    <div class="hero-sombra"></div>
+    <div class="wrap">
+      <p class="chamada">Análise de combate</p>
+      <h1>Relatório de combate</h1>
+      <p class="intro">Crítico, erro, esquiva, aparo, glancing e bloqueio de cada magia e da arma, lidos do log de combate do WoW Forever. O arquivo é lido no seu navegador e não sai do seu computador.</p>
+      <div class="botoes">
+        <button class="btn" id="zona" type="button">Escolher arquivo de log <span aria-hidden="true">↗</span></button>
+        <a class="btn sec" href="#como">Como gravar o log <span aria-hidden="true">↗</span></a>
+      </div>
+      <input id="arquivo" type="file" accept=".txt" hidden>
+      <p id="estado" aria-live="polite">Ou arraste o arquivo WoWCombatLog para qualquer lugar desta página.</p>
+    </div>
+  </section>
+
+  <div class="wrap" id="resultado" hidden>
+    <section class="sec" id="resumo" style="padding-top:0;margin-top:-1px">
+      <dl class="faixa" id="figs"></dl>
+      <div class="ctrl">
+        <label for="jogador">Personagem</label>
+        <select id="jogador"></select>
+        <button class="btn sec" id="copiar" type="button">Copiar resumo</button>
+        <span class="periodo" id="periodo"></span>
+      </div>
+    </section>
+
+    <section class="sec" id="origem" style="padding-top:0">
+      <p class="chamada">Divisão do dano</p>
+      <h2>De onde vem o seu dano</h2>
+      <div class="comp" id="comp" role="img" aria-label="Divisão do dano por habilidade"></div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="sec" id="habilidades">
+      <p class="chamada">Detalhe por habilidade</p>
+      <h2>Suas habilidades</h2>
+      <div class="scroll"><table id="tabela"></table></div>
+      <p class="nota">Crítico e glancing contam sobre os acertos; erro, esquiva, aparo, bloqueio e resistência contam sobre as tentativas. Ranks da mesma magia aparecem juntos. Dano de totens que atacam sozinhos (Searing, Magma) não entra, porque o log não diz de quem é o totem.</p>
+    </section>
+
+    <section class="sec" id="defesa-sec">
+      <p class="chamada">Defesa</p>
+      <h2>Contra você</h2>
+      <dl class="faixa" id="defesa"></dl>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section class="sec" id="como">
+      <p class="chamada">Passo a passo</p>
+      <h2>Como gravar o log</h2>
+      <ol class="passos">
+        <li><span>01</span><div>No jogo, digite <code>/combatlog</code>. O chat avisa "Combat being logged".</div></li>
+        <li><span>02</span><div>Jogue normalmente. Quanto mais luta, mais confiáveis as porcentagens: 200 golpes ou mais já dão uma boa ideia.</div></li>
+        <li><span>03</span><div>Digite <code>/combatlog</code> de novo e depois <code>/reload</code>. O Forever só grava o arquivo no reload ou ao sair do jogo.</div></li>
+        <li><span>04</span><div>Arraste o arquivo mais recente da pasta <code>World of Warcraft\_forever_\Logs</code> para esta página.</div></li>
+      </ol>
+    </section>
+    <footer></footer>
+  </div>
+</main>
+
+<script>
+// Leitor do WoWCombatLog do WoW Forever (COMBAT_LOG_VERSION 22).
+// Função pura: feed(estado, linha). Testado com node antes de ir para a página.
+const RELEVANTES = new Set(["SWING_DAMAGE", "SWING_MISSED", "SPELL_DAMAGE", "SPELL_MISSED",
+  "SPELL_PERIODIC_DAMAGE", "SPELL_PERIODIC_MISSED", "RANGE_DAMAGE", "RANGE_MISSED"]);
+const TIPOS_FALHA = { MISS: "miss", DODGE: "dodge", PARRY: "parry", BLOCK: "block", RESIST: "resist",
+  IMMUNE: "immune", ABSORB: "absorb", EVADE: "other", DEFLECT: "other", REFLECT: "other" };
+
+function splitCSV(s) {
+  const out = []; let cur = "", q = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { out.push(cur); cur = ""; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+function novoEstado() { return { jogadores: {}, linhas: 0, inicio: null, fim: null }; }
+
+function novaHab(nome, tipo, escola, spellId) {
+  return { nome, tipo, escola: escola || 1, spellId: spellId || 0, tent: 0, acertos: 0, crit: 0, glance: 0, crush: 0, miss: 0, dodge: 0, parry: 0,
+    block: 0, resist: 0, immune: 0, absorb: 0, other: 0, bloqParcial: 0,
+    dano: 0, danoN: 0, nN: 0, danoC: 0, nC: 0, maxN: 0, maxC: 0 };
+}
+
+function jogador(est, guid, nome) {
+  let j = est.jogadores[guid];
+  if (!j) {
+    j = est.jogadores[guid] = { guid, nome, habs: {}, contra: novaHab("Golpes recebidos", "contra"),
+      eventos: 0, inicio: null, fim: null };
+  }
+  return j;
+}
+
+// Sufixo de dano: os 10 últimos campos (sem o "ST"/"AOE" final das magias)
+function sufixoDano(f) {
+  let e = f.length;
+  if (f[e - 1] === "ST" || f[e - 1] === "AOE") e--;
+  const g = i => f[e - 10 + i];
+  return { valor: +g(0) || 0, bloqueado: +g(5) || 0, crit: g(7) === "1", glance: g(8) === "1", crush: g(9) === "1" };
+}
+
+function registrar(h, ev, f, ehFalha, idxFalha) {
+  h.tent++;
+  if (ehFalha) {
+    h[TIPOS_FALHA[f[idxFalha]] || "other"]++;
+    return;
+  }
+  const d = sufixoDano(f);
+  h.acertos++;
+  h.dano += d.valor;
+  if (d.bloqueado > 0) h.bloqParcial++;
+  if (d.glance) h.glance++;
+  if (d.crush) h.crush++;
+  if (d.crit) { h.crit++; h.danoC += d.valor; h.nC++; if (d.valor > h.maxC) h.maxC = d.valor; }
+  else { h.danoN += d.valor; h.nN++; if (d.valor > h.maxN) h.maxN = d.valor; }
+}
+
+function feed(est, linha) {
+  const sp = linha.indexOf("  ");
+  if (sp < 0) return;
+  const corpo = linha.slice(sp + 2);
+  const ev = corpo.slice(0, corpo.indexOf(","));
+  if (!RELEVANTES.has(ev)) return;
+  const ts = linha.slice(0, sp);
+  const f = splitCSV(corpo.trimEnd());
+  est.linhas++;
+  if (!est.inicio) est.inicio = ts;
+  est.fim = ts;
+
+  const ehSwing = ev.startsWith("SWING");
+  const ehFalha = ev.endsWith("MISSED");
+  const idxFalha = ehSwing ? 9 : 12;
+
+  // Ataques feitos por um jogador
+  if (f[1].startsWith("Player-")) {
+    const j = jogador(est, f[1], f[2]);
+    j.eventos++; if (!j.inicio) j.inicio = ts; j.fim = ts;
+    let chave, nome, tipo;
+    if (ehSwing) { chave = "melee"; nome = "Ataque corpo a corpo (branco)"; tipo = "melee"; }
+    // Agrupa pelo nome: ranks diferentes da mesma magia ficam numa linha só
+    else if (ev.startsWith("RANGE")) { nome = f[10]; tipo = "ranged"; chave = "r:" + nome; }
+    else if (ev.startsWith("SPELL_PERIODIC")) { nome = f[10] + " (periódico)"; tipo = "dot"; chave = "p:" + nome; }
+    else { nome = f[10]; tipo = "spell"; chave = "s:" + nome; }
+    const escola = ehSwing ? 1 : parseInt(f[11], 16) || 1;
+    const h = j.habs[chave] || (j.habs[chave] = novaHab(nome, tipo, escola, ehSwing ? 6603 : +f[9]));
+    registrar(h, ev, f, ehFalha, idxFalha);
+  }
+
+  // Golpes corpo a corpo de criaturas contra um jogador (defesa)
+  if (ehSwing && f[5].startsWith("Player-") && !f[1].startsWith("Player-")) {
+    const j = jogador(est, f[5], f[6]);
+    registrar(j.contra, ev, f, ehFalha, idxFalha);
+  }
+}
+
+if (typeof module !== "undefined") module.exports = { novoEstado, feed, splitCSV };
+
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = n => Math.round(n).toLocaleString("pt-BR");
+const pct = (a, b) => b ? (100 * a / b) : null;
+const fpct = v => v === null ? "—" : v.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
+const nomeCurto = n => String(n).split("-")[0];
+const hora = ts => (ts || "").split(" ")[1]?.slice(0, 5) || "";
+const TIPO = {melee: "arma", spell: "magia / golpe especial", dot: "dano periódico", ranged: "à distância"};
+let estado = null;
+const ESCOLAS = [
+  {bit: 1,  nome: "físico",   cor: "#a9814f", glifo: "espada"},
+  {bit: 2,  nome: "sagrado",  cor: "#d9a516", glifo: "sagrado"},
+  {bit: 4,  nome: "fogo",     cor: "#e2531f", glifo: "fogo"},
+  {bit: 8,  nome: "natureza", cor: "#2e9e55", glifo: "raio"},
+  {bit: 16, nome: "gelo",     cor: "#3e9fd8", glifo: "gelo"},
+  {bit: 32, nome: "sombra",   cor: "#7a4bb0", glifo: "sombra"},
+  {bit: 64, nome: "arcano",   cor: "#c4549f", glifo: "arcano"}];
+const escolaDe = n => ESCOLAS.find(e => n & e.bit) || ESCOLAS[0];
+function glifoDe(h) {
+  const n = h.nome.toLowerCase();
+  if (n.includes("windfury")) return "vento";
+  if (n.includes("totem")) return "totem";
+  if (n.includes("shield")) return "escudo";
+  if (h.tipo === "dot" && escolaDe(h.escola).bit === 1) return "gota";
+  return escolaDe(h.escola).glifo;
+}
+// Dano branco (ataque corpo a corpo): cor branca e ícone de duas armas do Wowhead
+const BRANCO = "light-dark(#aeb6c0, #f2f4f7)";
+const ICONE_BRANCO = "https://wow.zamimg.com/images/wow/icons/medium/ability_dualwield.jpg";
+const corDe = h => h.tipo === "melee" ? BRANCO : escolaDe(h.escola).cor;
+const imgBranco = `<img alt="" src="${ICONE_BRANCO}" onerror="this.parentNode.classList.remove('img')">`;
+const comWowhead = h => h.spellId && h.spellId !== 6603;
+const attrCor = h => comWowhead(h) ? ` data-cor="${+h.spellId}"` : "";
+const icone = h => h.tipo === "melee" ? `<span class="ico img branco" style="--c:${corDe(h)}"><svg viewBox="0 0 24 24"><use href="#g-espada"/></svg>${imgBranco}</span>` : `<span class="ico" style="--c:${corDe(h)}"><svg viewBox="0 0 24 24"><use href="#g-${glifoDe(h)}"/></svg><img alt=""></span>`;
+
+async function lerArquivo(file) {
+  $("#estado").textContent = "Lendo " + file.name + "…";
+  const est = novoEstado();
+  let buf = "", lidos = 0;
+  const processa = texto => {
+    buf += texto;
+    let i, ini = 0;
+    while ((i = buf.indexOf("\n", ini)) >= 0) { feed(est, buf.slice(ini, i)); ini = i + 1; }
+    buf = buf.slice(ini);
+  };
+  try {
+    if (file.stream && window.TextDecoderStream) {
+      const leitor = file.stream().pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const {value, done} = await leitor.read();
+        if (done) break;
+        lidos += value.length;
+        processa(value);
+        $("#estado").textContent = "Lendo… " + Math.min(99, Math.round(100 * lidos / file.size)) + "%";
+      }
+    } else {
+      processa(await file.text());
+    }
+    if (buf) feed(est, buf);
+  } catch (e) {
+    $("#estado").textContent = "Não consegui ler esse arquivo: " + e.message;
+    return;
+  }
+  const jogadores = Object.values(est.jogadores).filter(j => Object.keys(j.habs).length);
+  if (!jogadores.length) {
+    $("#estado").textContent = "Nenhum ataque de jogador encontrado. É mesmo um WoWCombatLog do Forever, gravado com você lutando?";
+    return;
+  }
+  estado = est;
+  $("#estado").textContent = file.name + " · " + num(est.linhas) + " eventos de combate";
+  montarSeletor(jogadores);
+}
+
+function totalDano(j) { return Object.values(j.habs).reduce((s, h) => s + h.dano, 0); }
+
+function montarSeletor(jogadores) {
+  jogadores.sort((a, b) => totalDano(b) - totalDano(a));
+  let salvo = null;
+  try { salvo = localStorage.getItem("relatorio-jogador"); } catch (e) {}
+  const sel = $("#jogador");
+  sel.innerHTML = jogadores.map(j => `<option value="${esc(j.guid)}">${esc(nomeCurto(j.nome))}</option>`).join("");
+  const preferido = jogadores.find(j => nomeCurto(j.nome) === salvo);
+  if (preferido) sel.value = preferido.guid;
+  $("#resultado").hidden = false;
+  mostrar();
+}
+
+function linhaHab(h, total, maior) {
+  const critPct = pct(h.crit, h.acertos);
+  const largura = critPct === null ? 0 : Math.min(100, critPct);
+  const falha = k => { const v = pct(h[k], h.tent); return `<td class="${v ? "f" : ""}">${fpct(h.tent ? v : null)}</td>`; };
+  const w = maior ? Math.max(1, 100 * h.dano / maior) : 0;
+  return `<tr class="lin"${attrCor(h)} style="--c:${corDe(h)};--w:${w.toFixed(1)}%">
+    <td><div class="hab"${h.spellId && h.spellId !== 6603 ? ` data-spell="${+h.spellId}"` : ""}>${icone(h)}<div>${h.spellId ? `<a class="wh" target="_blank" rel="noopener" href="https://www.wowhead.com/classic/spell=${+h.spellId}" data-wowhead="spell=${+h.spellId}&domain=classic">${esc(h.nome)}</a>` : esc(h.nome)}</div></div></td>
+    <td>${num(h.tent)}</td>
+    <td><span class="barra">${fpct(critPct)}<i style="width:${largura * 0.4}px"></i></span></td>
+    ${falha("miss")}${falha("dodge")}${falha("parry")}${falha("block")}
+    <td class="${h.resist + h.immune ? "f" : ""}">${fpct(h.tent ? pct(h.resist + h.immune, h.tent) : null)}</td>
+    <td>${h.tipo === "melee" ? fpct(pct(h.glance, h.acertos)) : "—"}</td>
+    <td>${h.nN ? num(h.danoN / h.nN) : "—"}</td>
+    <td>${h.nC ? num(h.danoC / h.nC) : "—"}</td>
+    <td>${num(h.dano)}</td>
+    <td>${fpct(pct(h.dano, total))}</td>
+  </tr>`;
+}
+
+// Ícones e tooltips reais do Wowhead. Funciona com a página aberta no seu PC (com internet);
+// na versão publicada no Claude o navegador bloqueia e ficam os ícones de escola.
+const WH_CACHE = "wh-cache-v1";
+let whCache = {};
+try { whCache = JSON.parse(localStorage.getItem(WH_CACHE) || "{}"); } catch (e) {}
+const whPendente = {};
+
+function textoTooltip(html) {
+  const marcado = String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(tr|table|div|p)>/gi, "\n").replace(/<\/t[dh]>/gi, "   ");
+  const texto = new DOMParser().parseFromString(marcado, "text/html").body.textContent || "";
+  return texto.split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+}
+
+function dadosWowhead(id) {
+  if (whCache[id]) return Promise.resolve(whCache[id]);
+  if (!whPendente[id]) {
+    whPendente[id] = fetch(`https://nether.wowhead.com/tooltip/spell/${id}?dataEnv=4&locale=0`)
+      .then(r => r.ok ? r.json() : null)
+      .then(j => {
+        if (!j || !j.icon || !/^[a-z0-9_]+$/i.test(j.icon)) return null;
+        const d = {icon: j.icon, nome: String(j.name || ""), texto: textoTooltip(j.tooltip)};
+        whCache[id] = d;
+        try { localStorage.setItem(WH_CACHE, JSON.stringify(whCache)); } catch (e) {}
+        return d;
+      })
+      .catch(() => null);
+  }
+  return whPendente[id];
+}
+
+// Cor que mais se destaca no ícone: média ponderada pelos pixels mais vivos, sem a moldura
+function realce(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let hue = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hue = (hue * 60 + 360) % 360;
+  }
+  if (s < 0.12) return `hsl(${Math.round(hue)} 8% 62%)`;
+  return `hsl(${Math.round(hue)} ${Math.round(Math.max(s, 0.5) * 100)}% ${Math.round(Math.min(Math.max(l, 0.46), 0.6) * 100)}%)`;
+}
+
+function corDoIcone(url) {
+  return new Promise(res => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const S = 24, c = document.createElement("canvas");
+        c.width = c.height = S;
+        const x = c.getContext("2d");
+        x.drawImage(img, 0, 0, S, S);
+        const px = x.getImageData(3, 3, S - 6, S - 6).data;
+        let r = 0, g = 0, b = 0, w = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]);
+          const p = (mx ? (mx - mn) / mx : 0) ** 2 * (mx / 255) + 0.001;
+          r += px[i] * p; g += px[i + 1] * p; b += px[i + 2] * p; w += p;
+        }
+        res(realce(r / w, g / w, b / w));
+      } catch (e) { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = url;
+  });
+}
+
+function salvarCache() {
+  try { localStorage.setItem(WH_CACHE, JSON.stringify(whCache)); } catch (e) {}
+}
+
+function iconesWowhead() {
+  const ids = new Set([...document.querySelectorAll("[data-spell],[data-cor]")].map(e => e.dataset.spell || e.dataset.cor));
+  for (const id of ids) {
+    dadosWowhead(id).then(async d => {
+      if (!d) return;
+      const url = `https://wow.zamimg.com/images/wow/icons/medium/${d.icon}.jpg`;
+      for (const hab of document.querySelectorAll(`.hab[data-spell="${id}"]`)) {
+        const ico = hab.querySelector(".ico"), img = ico && ico.querySelector("img");
+        if (img) { img.onload = () => ico.classList.add("img"); img.src = url; }
+      }
+      for (const chip of document.querySelectorAll(`.chips [data-cor="${id}"] i`)) {
+        const img = chip.querySelector("img");
+        if (img) { img.onload = () => chip.classList.add("img"); img.src = url; }
+      }
+      if (!d.cor) { d.cor = await corDoIcone(url); if (d.cor) salvarCache(); }
+      if (d.cor) for (const el of document.querySelectorAll(`[data-cor="${id}"]`)) el.style.setProperty("--c", d.cor);
+    });
+  }
+}
+
+const tip = document.createElement("div");
+tip.id = "tip";
+document.body.appendChild(tip);
+function posicionarTip(e) {
+  const x = Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8);
+  const y = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = Math.max(8, x) + "px";
+  tip.style.top = Math.max(8, y) + "px";
+}
+document.addEventListener("mouseover", e => {
+  const hab = e.target.closest && e.target.closest(".hab[data-spell]");
+  if (!hab) return;
+  const d = whCache[hab.dataset.spell];
+  if (!d) return;
+  tip.replaceChildren();
+  const titulo = document.createElement("b");
+  titulo.textContent = d.nome;
+  const corpo = d.texto.startsWith(d.nome) ? d.texto.slice(d.nome.length).replace(/^\n/, "") : d.texto;
+  tip.append(titulo, corpo);
+  tip.style.display = "block";
+  posicionarTip(e);
+});
+document.addEventListener("mousemove", e => { if (tip.style.display === "block") posicionarTip(e); });
+document.addEventListener("mouseout", e => {
+  const hab = e.target.closest && e.target.closest(".hab[data-spell]");
+  if (hab && !hab.contains(e.relatedTarget)) tip.style.display = "none";
+});
+
+const golpes = n => `${num(n)} ${n === 1 ? "golpe" : "golpes"}`;
+function fig(rotulo, valor, detalhe) { return `<div class="fig1"><dt>${rotulo}</dt><dd>${valor}</dd>${detalhe ? `<small>${detalhe}</small>` : ""}</div>`; }
+
+function mostrar() {
+  if (!estado) return;
+  const j = estado.jogadores[$("#jogador").value];
+  if (!j) return;
+  try { localStorage.setItem("relatorio-jogador", nomeCurto(j.nome)); } catch (e) {}
+  const habs = Object.values(j.habs).sort((a, b) => b.dano - a.dano);
+  const total = totalDano(j);
+  const diretos = habs.filter(h => h.tipo !== "dot");
+  const soma = k => diretos.reduce((s, h) => s + h[k], 0);
+  const melee = j.habs.melee;
+  const falhasMelee = melee ? melee.miss + melee.dodge + melee.parry : 0;
+
+  $("#periodo").textContent = `${hora(j.inicio)} → ${hora(j.fim)}`;
+  $("#figs").innerHTML =
+    fig("Dano total", num(total), `${esc(nomeCurto(j.nome))} · ${hora(j.inicio)} → ${hora(j.fim)}`) +
+    fig("Crítico geral", fpct(pct(soma("crit"), soma("acertos"))), `${num(soma("acertos"))} acertos diretos`) +
+    (melee ? fig("Crítico da arma", fpct(pct(melee.crit, melee.acertos)), `${num(melee.acertos)} golpes brancos`) : "") +
+    (melee ? fig("Brancos que falharam", fpct(pct(falhasMelee, melee.tent)), "erraram, esquivados ou aparados") : "");
+
+  const fatias = habs.filter(h => h.dano > 0);
+  $("#comp").innerHTML = fatias.map(h => `<span${attrCor(h)} title="${esc(h.nome)}: ${fpct(pct(h.dano, total))}" style="--c:${corDe(h)};width:${pct(h.dano, total)}%"></span>`).join("");
+  $("#chips").innerHTML = fatias.slice(0, 10).map(h => `<span${attrCor(h)} style="--c:${corDe(h)}">${h.tipo === "melee" ? `<i class="img branco"><svg viewBox="0 0 24 24"><use href="#g-espada"/></svg>${imgBranco}</i>` : `<i><svg viewBox="0 0 24 24"><use href="#g-${glifoDe(h)}"/></svg><img alt=""></i>`}${esc(h.nome)} ${fpct(pct(h.dano, total))}</span>`).join("");
+  $("#tabela").innerHTML = `<thead><tr><th>Habilidade</th><th>Tent.</th><th>Crítico</th><th>Errou</th><th>Esquiva</th><th>Aparo</th><th>Bloqueio</th><th>Resistiu</th><th>Glancing</th><th>Média</th><th>Média crít.</th><th>Dano</th><th>% do total</th></tr></thead><tbody>` +
+    habs.map(h => linhaHab(h, total, habs[0] ? habs[0].dano : 0)).join("") + "</tbody>";
+
+  const c = j.contra;
+  $("#defesa").innerHTML = c.tent ?
+    fig("Golpes recebidos", num(c.tent), "corpo a corpo") +
+    fig("Inimigo errou", fpct(pct(c.miss, c.tent)), golpes(c.miss)) +
+    fig("Esquiva", fpct(pct(c.dodge, c.tent)), golpes(c.dodge)) +
+    fig("Aparo", fpct(pct(c.parry, c.tent)), golpes(c.parry)) +
+    fig("Bloqueio", fpct(pct(c.block + c.bloqParcial, c.tent)), "total ou parcial") +
+    fig("Crítico sofrido", fpct(pct(c.crit, c.acertos)), golpes(c.crit)) :
+    `<div class="fig1"><dd class="vazio">Nenhum golpe corpo a corpo recebido neste log.</dd></div>`;
+  iconesWowhead();
+}
+
+function copiarResumo() {
+  if (!estado) return;
+  const j = estado.jogadores[$("#jogador").value];
+  const habs = Object.values(j.habs).sort((a, b) => b.dano - a.dano);
+  const linhas = [`Relatório de combate — ${nomeCurto(j.nome)} (${hora(j.inicio)} → ${hora(j.fim)})`];
+  for (const h of habs) {
+    linhas.push(`${h.nome}: ${h.tent} tent., crit ${fpct(pct(h.crit, h.acertos))}, errou ${fpct(pct(h.miss, h.tent))}, esquiva ${fpct(pct(h.dodge, h.tent))}, aparo ${fpct(pct(h.parry, h.tent))}, dano ${num(h.dano)}`);
+  }
+  navigator.clipboard.writeText(linhas.join("\n")).then(
+    () => { $("#copiar").textContent = "Copiado!"; setTimeout(() => $("#copiar").textContent = "Copiar resumo", 1800); },
+    () => { $("#copiar").textContent = "Seu navegador bloqueou a cópia"; });
+}
+
+const zona = $("#zona"), input = $("#arquivo");
+zona.addEventListener("click", () => input.click());
+zona.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+input.addEventListener("change", () => { if (input.files[0]) lerArquivo(input.files[0]); });
+["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); zona.classList.add("sobre"); }));
+["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); zona.classList.remove("sobre"); }));
+document.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) lerArquivo(f); });
+$("#jogador").addEventListener("change", mostrar);
+$("#copiar").addEventListener("click", copiarResumo);
+}
+</script>
+</body>
+</html>

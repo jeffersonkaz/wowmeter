@@ -1,0 +1,15 @@
+# Logs de combate (podem ter nomes de outros jogadores) — nunca subir para o repositório
+WoWCombatLog*.txt
+*.log
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Vercel e ambiente
+.vercel
+.env
+.env.*

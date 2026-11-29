@@ -117,8 +117,14 @@ ol.passos span{font:400 26px/1.3 var(--sans);color:var(--ouro2)}
 code{background:var(--caixa);border:1px solid var(--div);padding:1px 6px;border-radius:3px;color:var(--logo);overflow-wrap:anywhere}
 footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
 
-#tip{position:fixed;z-index:20;max-width:340px;background:#120c08;color:var(--ink);border:1px solid var(--bronze);border-radius:3px;padding:10px 12px;font-size:14px;line-height:1.45;white-space:pre-line;pointer-events:none;display:none;box-shadow:0 10px 26px rgba(0,0,0,.55)}
-#tip b{display:block;color:var(--logo);font:400 17px/1.3 var(--serif);margin-bottom:4px}
+#tip{position:fixed;z-index:20;width:max-content;max-width:320px;background:rgba(7,12,33,.94);color:#fff;border:1px solid #9ea3b0;border-radius:4px;padding:7px 10px 6px;font:12px/17px Verdana,"Open Sans",Arial,sans-serif;pointer-events:none;display:none;box-shadow:0 2px 10px rgba(0,0,0,.6);text-align:left}
+#tip .tip-ico{position:absolute;left:-47px;top:-1px;width:44px;height:44px;border-radius:4px;background:#000 center/cover no-repeat;box-shadow:0 0 0 1px #9ea3b0,0 2px 8px rgba(0,0,0,.6)}
+#tip table{border-collapse:collapse;width:100%;font:inherit;background:none}
+#tip th,#tip td{padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:400;white-space:normal;text-align:left;vertical-align:top;min-width:0}
+#tip th{text-align:right;padding-left:14px;white-space:nowrap}
+#tip .whtt-name{display:block;font-size:14px;line-height:19px;color:#fff;font-weight:400}
+#tip .q{color:#ffd100}#tip .q0{color:#9d9d9d}#tip .q1{color:#fff}#tip .q2{color:#1eff00}#tip .q3{color:#0070dd}#tip .q4{color:#a335ee}#tip .q5{color:#ff8000}
+#tip .wowhead-tooltip-requirements{color:#fff}
 @media(max-width:700px){nav.menu a{padding:10px 12px;font-size:13px}.fig1{padding:16px}}
 @media(prefers-reduced-motion:reduce){.comp span,.share i,.chips i{transition:none}}
 </style>
@@ -413,7 +419,7 @@ function linhaHab(h, total, maior) {
   const falha = k => { const v = pct(h[k], h.tent); return `<td class="${v ? "f" : ""}">${fpct(h.tent ? v : null)}</td>`; };
   const w = maior ? Math.max(1, 100 * h.dano / maior) : 0;
   return `<tr class="lin"${attrCor(h)} style="--c:${corDe(h)};--w:${w.toFixed(1)}%">
-    <td><div class="hab"${h.spellId && h.spellId !== 6603 ? ` data-spell="${+h.spellId}"` : ""}>${icone(h)}<div>${h.spellId ? `<a class="wh" target="_blank" rel="noopener" href="https://www.wowhead.com/classic/spell=${+h.spellId}" data-wowhead="spell=${+h.spellId}&domain=classic">${esc(h.nome)}</a>` : esc(h.nome)}</div></div></td>
+    <td><div class="hab"${h.spellId && h.spellId !== 6603 ? ` data-spell="${+h.spellId}"` : ""}>${icone(h)}<div>${h.spellId ? `<a class="wh" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/spell=${+h.spellId}" data-wowhead="spell=${+h.spellId}&domain=forever">${esc(h.nome)}</a>` : esc(h.nome)}</div></div></td>
     <td>${num(h.tent)}</td>
     <td><span class="barra">${fpct(critPct)}<i style="width:${largura * 0.4}px"></i></span></td>
     ${falha("miss")}${falha("dodge")}${falha("parry")}${falha("block")}
@@ -428,25 +434,35 @@ function linhaHab(h, total, maior) {
 
 // Ícones e tooltips reais do Wowhead. Funciona com a página aberta no seu PC (com internet);
 // na versão publicada no Claude o navegador bloqueia e ficam os ícones de escola.
-const WH_CACHE = "wh-cache-v1";
+const WH_CACHE = "wh-cache-forever-v1";
 let whCache = {};
 try { whCache = JSON.parse(localStorage.getItem(WH_CACHE) || "{}"); } catch (e) {}
 const whPendente = {};
 
-function textoTooltip(html) {
-  const marcado = String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(tr|table|div|p)>/gi, "\n").replace(/<\/t[dh]>/gi, "   ");
-  const texto = new DOMParser().parseFromString(marcado, "text/html").body.textContent || "";
-  return texto.split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+// Recria o HTML do tooltip do Wowhead só com tags e classes permitidas (nada de scripts, links ou atributos)
+const TAGS_OK = new Set(["TABLE", "TBODY", "TR", "TD", "TH", "B", "DIV", "SPAN", "BR", "SMALL"]);
+const CLASSES_OK = new Set(["q", "q0", "q1", "q2", "q3", "q4", "q5", "whtt-name", "wowhead-tooltip-requirements"]);
+function copiaSegura(origem, destino) {
+  for (const n of origem.childNodes) {
+    if (n.nodeType === 3) { destino.appendChild(document.createTextNode(n.textContent)); continue; }
+    if (n.nodeType !== 1) continue;
+    const tag = n.tagName === "A" ? "SPAN" : n.tagName;
+    if (!TAGS_OK.has(tag)) { copiaSegura(n, destino); continue; }
+    const el = document.createElement(tag);
+    for (const c of n.classList) if (CLASSES_OK.has(c)) el.classList.add(c);
+    copiaSegura(n, el);
+    destino.appendChild(el);
+  }
 }
 
 function dadosWowhead(id) {
   if (whCache[id]) return Promise.resolve(whCache[id]);
   if (!whPendente[id]) {
-    whPendente[id] = fetch(`https://nether.wowhead.com/tooltip/spell/${id}?dataEnv=4&locale=0`)
+    whPendente[id] = fetch(`https://nether.wowhead.com/tooltip/spell/${id}?dataEnv=16&locale=0`)
       .then(r => r.ok ? r.json() : null)
       .then(j => {
         if (!j || !j.icon || !/^[a-z0-9_]+$/i.test(j.icon)) return null;
-        const d = {icon: j.icon, nome: String(j.name || ""), texto: textoTooltip(j.tooltip)};
+        const d = {icon: j.icon, nome: String(j.name || ""), html: String(j.tooltip || "")};
         whCache[id] = d;
         try { localStorage.setItem(WH_CACHE, JSON.stringify(whCache)); } catch (e) {}
         return d;
@@ -523,7 +539,7 @@ const tip = document.createElement("div");
 tip.id = "tip";
 document.body.appendChild(tip);
 function posicionarTip(e) {
-  const x = Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8);
+  const x = Math.max(56, Math.min(e.clientX + 60, innerWidth - tip.offsetWidth - 8));
   const y = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8);
   tip.style.left = Math.max(8, x) + "px";
   tip.style.top = Math.max(8, y) + "px";
@@ -534,10 +550,12 @@ document.addEventListener("mouseover", e => {
   const d = whCache[hab.dataset.spell];
   if (!d) return;
   tip.replaceChildren();
-  const titulo = document.createElement("b");
-  titulo.textContent = d.nome;
-  const corpo = d.texto.startsWith(d.nome) ? d.texto.slice(d.nome.length).replace(/^\n/, "") : d.texto;
-  tip.append(titulo, corpo);
+  const ico = document.createElement("div");
+  ico.className = "tip-ico";
+  ico.style.backgroundImage = `url(https://wow.zamimg.com/images/wow/icons/large/${d.icon}.jpg)`;
+  tip.appendChild(ico);
+  if (d.html) copiaSegura(new DOMParser().parseFromString(d.html, "text/html").body, tip);
+  else { const b = document.createElement("b"); b.className = "whtt-name"; b.textContent = d.nome; tip.appendChild(b); }
   tip.style.display = "block";
   posicionarTip(e);
 });

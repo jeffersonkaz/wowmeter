@@ -28,17 +28,20 @@ Se o log tiver vários jogadores (grupo, dungeon), escolha o personagem no selet
 
 ## Como funciona
 
-- `index.html` (visual), `js/parser.js` (leitor do log, testável com node) e `js/app.js` (página). Sem dependências nem etapa de build.
+Site em **Next.js** (App Router, JavaScript), publicado na Vercel.
+
+- `app/layout.js`: estrutura comum (cabeçalho, fontes, Vercel Analytics); `app/page.js`: página inicial; `app/globals.css`: visual.
+- `components/Medidor.js`: escolher ou arrastar o log, ler no navegador e mostrar as abas.
+- `components/PainelDano.js` e `components/PainelCura.js`: as tabelas de cada aba; `Magia.js`, `Pecas.js` e `Tooltip.js`: ícones, peças comuns e tooltip.
+- `lib/parser.js`: leitor do log, função pura (`feed(estado, linha)`), testável fora do navegador.
+- `lib/wowhead.js`: ícones, tooltips e cor de cada magia, vindos da base do Forever no Wowhead (`nether.wowhead.com`, dataEnv 16, e `wow.zamimg.com`), guardados no navegador. Sem internet, a página usa ícones próprios por escola de magia.
 - O leitor entende o formato do log do Forever (`COMBAT_LOG_VERSION 22`, cliente 1.60.1).
-- Ícones e tooltips das habilidades vêm da base do Forever no Wowhead (`nether.wowhead.com`, dataEnv 16, e `wow.zamimg.com`); sem internet, a página usa ícones próprios por escola de magia.
 
-## Publicar na Vercel
+Para rodar no PC: `npm install` e `npm run dev`, depois abrir http://localhost:3000.
 
-1. Suba esta pasta para um repositório no GitHub.
-2. Na Vercel: **Add New → Project**, importe o repositório, framework **Other**, sem comando de build.
-3. Para usar um domínio próprio: **Settings → Domains** no projeto e crie no registrador os registros DNS que a Vercel indicar.
+## Publicar
 
-Cada `git push` na branch principal publica a versão nova.
+Cada `git push` na branch `main` publica a versão nova em wowmeter.com.br. Outras branches geram uma prévia na Vercel. O `vercel.json` diz à Vercel que o projeto é Next.js.
 
 ## Ideias futuras
 

@@ -2,11 +2,18 @@
 
 Site: https://wowmeter.com.br
 
-Página que lê o arquivo de log de combate do **World of Warcraft: Forever** e mostra, para cada magia e para a arma:
+Página que lê o arquivo de log de combate do **World of Warcraft: Forever** e mostra, em duas abas:
 
+**Dano** — para cada magia e para a arma:
 - crítico, erro (miss), esquiva (dodge), aparo (parry), bloqueio, resistência e glancing;
-- dano médio normal e crítico, dano total e a participação de cada habilidade;
+- dano médio normal e crítico, dano total, DPS e a participação de cada habilidade;
 - a defesa contra você: quanto os inimigos erraram, quanto você esquivou, aparou e bloqueou.
+
+**Cura** — para cada magia de cura:
+- crítico, média normal e crítica, cura total, cura efetiva e overheal;
+- cura por segundo, mana recuperada e quem você curou.
+
+Totens contam como do jogador que os invocou (o log registra a invocação).
 
 O arquivo é lido **no navegador de quem usa** e não é enviado para nenhum servidor.
 
@@ -21,10 +28,9 @@ Se o log tiver vários jogadores (grupo, dungeon), escolha o personagem no selet
 
 ## Como funciona
 
-- Tudo está em `index.html`: HTML, CSS e JavaScript, sem dependências nem etapa de build.
+- `index.html` (visual), `js/parser.js` (leitor do log, testável com node) e `js/app.js` (página). Sem dependências nem etapa de build.
 - O leitor entende o formato do log do Forever (`COMBAT_LOG_VERSION 22`, cliente 1.60.1).
-- Ícones e tooltips das habilidades vêm do Wowhead (`nether.wowhead.com` e `wow.zamimg.com`); sem internet, a página usa ícones próprios por escola de magia.
-- Limite conhecido: o dano de totens que atacam sozinhos (Searing, Magma) não entra, porque o log não informa de quem é o totem.
+- Ícones e tooltips das habilidades vêm da base do Forever no Wowhead (`nether.wowhead.com`, dataEnv 16, e `wow.zamimg.com`); sem internet, a página usa ícones próprios por escola de magia.
 
 ## Publicar na Vercel
 

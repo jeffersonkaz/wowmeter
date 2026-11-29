@@ -57,6 +57,7 @@ h1{font:400 clamp(44px,6.2vw,80px)/1.04 var(--serif);letter-spacing:-2px;color:v
 .fig1 dd{margin:8px 0 4px;font:400 clamp(24px,2.6vw,30px)/1.2 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
 .fig1 small{display:block;font:13px/1.5 Arial,sans-serif;color:var(--ink2)}
 #defesa{grid-template-columns:repeat(6,minmax(0,1fr))}
+#figs,#figsCura{margin-top:0}
 #defesa .fig1{padding:21px 18px}
 @media(max-width:1000px){#defesa{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){#defesa{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -108,7 +109,15 @@ a.wh:hover{color:var(--logo)}
 .comp span,.share i,.chips i{transition:background-color .4s}
 .nota{color:var(--ink2);font-size:14px;margin:14px 0 0;max-width:900px}
 .vazio{color:var(--ink2)}
-#resultado[hidden]{display:none}
+#resultado[hidden],[hidden]{display:none!important}
+.ctrl{justify-content:space-between}
+.ctrl-dir{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.abas{display:flex;gap:6px}
+.abas button{font:700 15px Arial,sans-serif;color:var(--ink2);background:none;border:0;border-bottom:2px solid transparent;padding:10px 16px;cursor:pointer;min-height:44px;letter-spacing:.3px}
+.abas button:hover{color:var(--ink)}
+.abas button[aria-selected="true"]{color:var(--logo);border-bottom-color:var(--ouro)}
+.abas button:focus-visible{outline:2px solid var(--logo);outline-offset:2px}
+.voce{color:var(--ink2);font-size:13px}
 
 /* Como gravar (lista numerada) */
 ol.passos{list-style:none;margin:0;padding:0;max-width:820px}
@@ -151,10 +160,8 @@ footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
     </a>
   </div>
   <nav class="menu" aria-label="Seções">
-    <a href="#resumo">Resumo</a>
-    <a href="#origem">De onde vem o dano</a>
-    <a href="#habilidades">Habilidades</a>
-    <a href="#defesa-sec">Contra você</a>
+    <a href="#dano">Dano</a>
+    <a href="#cura">Cura</a>
     <a href="#como">Como gravar</a>
   </nav>
 </header>
@@ -166,7 +173,7 @@ footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
     <div class="wrap">
       <p class="chamada">Análise de combate</p>
       <h1>Relatório de combate</h1>
-      <p class="intro">Crítico, erro, esquiva, aparo, glancing e bloqueio de cada magia e da arma, lidos do log de combate do WoW Forever. O arquivo é lido no seu navegador e não sai do seu computador.</p>
+      <p class="intro">Dano e cura de cada habilidade — crítico, erro, esquiva, aparo, glancing, bloqueio e overheal — lidos do log de combate do WoW Forever. O arquivo é lido no seu navegador e não sai do seu computador.</p>
       <div class="botoes">
         <button class="btn" id="zona" type="button">Escolher arquivo de log <span aria-hidden="true">↗</span></button>
         <a class="btn sec" href="#como">Como gravar o log <span aria-hidden="true">↗</span></a>
@@ -177,35 +184,67 @@ footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
   </section>
 
   <div class="wrap" id="resultado" hidden>
-    <section class="sec" id="resumo" style="padding-top:0;margin-top:-1px">
-      <dl class="faixa" id="figs"></dl>
-      <div class="ctrl">
+    <div class="ctrl">
+      <div class="abas" role="tablist" aria-label="Tipo de análise">
+        <button type="button" role="tab" id="aba-dano" aria-controls="painel-dano" aria-selected="true">Dano</button>
+        <button type="button" role="tab" id="aba-cura" aria-controls="painel-cura" aria-selected="false" tabindex="-1">Cura</button>
+      </div>
+      <div class="ctrl-dir">
         <label for="jogador">Personagem</label>
         <select id="jogador"></select>
         <button class="btn sec" id="copiar" type="button">Copiar resumo</button>
         <span class="periodo" id="periodo"></span>
       </div>
-    </section>
+    </div>
 
-    <section class="sec" id="origem" style="padding-top:0">
-      <p class="chamada">Divisão do dano</p>
-      <h2>De onde vem o seu dano</h2>
-      <div class="comp" id="comp" role="img" aria-label="Divisão do dano por habilidade"></div>
-      <div class="chips" id="chips"></div>
-    </section>
+    <div id="painel-dano" role="tabpanel" aria-labelledby="aba-dano">
+      <dl class="faixa" id="figs"></dl>
 
-    <section class="sec" id="habilidades">
-      <p class="chamada">Detalhe por habilidade</p>
-      <h2>Suas habilidades</h2>
-      <div class="scroll"><table id="tabela"></table></div>
-      <p class="nota">Crítico e glancing contam sobre os acertos; erro, esquiva, aparo, bloqueio e resistência contam sobre as tentativas. Ranks da mesma magia aparecem juntos. Dano de totens que atacam sozinhos (Searing, Magma) não entra, porque o log não diz de quem é o totem.</p>
-    </section>
+      <section class="sec" id="origem">
+        <p class="chamada">Divisão do dano</p>
+        <h2>De onde vem o seu dano</h2>
+        <div class="comp" id="comp" role="img" aria-label="Divisão do dano por habilidade"></div>
+        <div class="chips" id="chips"></div>
+      </section>
 
-    <section class="sec" id="defesa-sec">
-      <p class="chamada">Defesa</p>
-      <h2>Contra você</h2>
-      <dl class="faixa" id="defesa"></dl>
-    </section>
+      <section class="sec" id="habilidades">
+        <p class="chamada">Detalhe por habilidade</p>
+        <h2>Suas habilidades</h2>
+        <div class="scroll"><table id="tabela"></table></div>
+        <p class="nota">Crítico e glancing contam sobre os acertos; erro, esquiva, aparo, bloqueio e resistência contam sobre as tentativas. Ranks da mesma magia aparecem juntos. Totens contam como seus: o log informa quem invocou cada um.</p>
+      </section>
+
+      <section class="sec" id="defesa-sec">
+        <p class="chamada">Defesa</p>
+        <h2>Contra você</h2>
+        <dl class="faixa" id="defesa"></dl>
+      </section>
+    </div>
+
+    <div id="painel-cura" role="tabpanel" aria-labelledby="aba-cura" hidden>
+      <p class="nota" id="cura-vazia" hidden>Nenhuma cura deste personagem no log. Escolha outro personagem ou grave uma sessão curando.</p>
+      <dl class="faixa" id="figsCura"></dl>
+
+      <section class="sec" id="origem-cura">
+        <p class="chamada">Divisão da cura</p>
+        <h2>De onde vem a sua cura</h2>
+        <div class="comp" id="compCura" role="img" aria-label="Divisão da cura por habilidade"></div>
+        <div class="chips" id="chipsCura"></div>
+      </section>
+
+      <section class="sec" id="curas">
+        <p class="chamada">Detalhe por habilidade</p>
+        <h2>Suas curas</h2>
+        <div class="scroll"><table id="tabelaCura"></table></div>
+        <p class="nota">Cura efetiva é o que realmente recuperou vida; overheal é a parte que passou da vida máxima do alvo (acima de 30% aparece em vermelho). Curas periódicas aparecem separadas, ranks da mesma magia aparecem juntos (as médias misturam os ranks) e totens de cura contam como seus.</p>
+      </section>
+
+      <section class="sec" id="alvos">
+        <p class="chamada">Distribuição</p>
+        <h2>Quem você curou</h2>
+        <div class="scroll"><table id="tabelaAlvos"></table></div>
+      </section>
+    </div>
   </div>
 
   <div class="wrap">
@@ -223,411 +262,7 @@ footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
   </div>
 </main>
 
-<script>
-// Leitor do WoWCombatLog do WoW Forever (COMBAT_LOG_VERSION 22).
-// Função pura: feed(estado, linha). Testado com node antes de ir para a página.
-const RELEVANTES = new Set(["SWING_DAMAGE", "SWING_MISSED", "SPELL_DAMAGE", "SPELL_MISSED",
-  "SPELL_PERIODIC_DAMAGE", "SPELL_PERIODIC_MISSED", "RANGE_DAMAGE", "RANGE_MISSED"]);
-const TIPOS_FALHA = { MISS: "miss", DODGE: "dodge", PARRY: "parry", BLOCK: "block", RESIST: "resist",
-  IMMUNE: "immune", ABSORB: "absorb", EVADE: "other", DEFLECT: "other", REFLECT: "other" };
-
-function splitCSV(s) {
-  const out = []; let cur = "", q = false;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (q) { if (c === '"') q = false; else cur += c; }
-    else if (c === '"') q = true;
-    else if (c === ",") { out.push(cur); cur = ""; }
-    else cur += c;
-  }
-  out.push(cur);
-  return out;
-}
-
-function novoEstado() { return { jogadores: {}, linhas: 0, inicio: null, fim: null }; }
-
-function novaHab(nome, tipo, escola, spellId) {
-  return { nome, tipo, escola: escola || 1, spellId: spellId || 0, tent: 0, acertos: 0, crit: 0, glance: 0, crush: 0, miss: 0, dodge: 0, parry: 0,
-    block: 0, resist: 0, immune: 0, absorb: 0, other: 0, bloqParcial: 0,
-    dano: 0, danoN: 0, nN: 0, danoC: 0, nC: 0, maxN: 0, maxC: 0 };
-}
-
-function jogador(est, guid, nome) {
-  let j = est.jogadores[guid];
-  if (!j) {
-    j = est.jogadores[guid] = { guid, nome, habs: {}, contra: novaHab("Golpes recebidos", "contra"),
-      eventos: 0, inicio: null, fim: null };
-  }
-  return j;
-}
-
-// Sufixo de dano: os 10 últimos campos (sem o "ST"/"AOE" final das magias)
-function sufixoDano(f) {
-  let e = f.length;
-  if (f[e - 1] === "ST" || f[e - 1] === "AOE") e--;
-  const g = i => f[e - 10 + i];
-  return { valor: +g(0) || 0, bloqueado: +g(5) || 0, crit: g(7) === "1", glance: g(8) === "1", crush: g(9) === "1" };
-}
-
-function registrar(h, ev, f, ehFalha, idxFalha) {
-  h.tent++;
-  if (ehFalha) {
-    h[TIPOS_FALHA[f[idxFalha]] || "other"]++;
-    return;
-  }
-  const d = sufixoDano(f);
-  h.acertos++;
-  h.dano += d.valor;
-  if (d.bloqueado > 0) h.bloqParcial++;
-  if (d.glance) h.glance++;
-  if (d.crush) h.crush++;
-  if (d.crit) { h.crit++; h.danoC += d.valor; h.nC++; if (d.valor > h.maxC) h.maxC = d.valor; }
-  else { h.danoN += d.valor; h.nN++; if (d.valor > h.maxN) h.maxN = d.valor; }
-}
-
-function feed(est, linha) {
-  const sp = linha.indexOf("  ");
-  if (sp < 0) return;
-  const corpo = linha.slice(sp + 2);
-  const ev = corpo.slice(0, corpo.indexOf(","));
-  if (!RELEVANTES.has(ev)) return;
-  const ts = linha.slice(0, sp);
-  const f = splitCSV(corpo.trimEnd());
-  est.linhas++;
-  if (!est.inicio) est.inicio = ts;
-  est.fim = ts;
-
-  const ehSwing = ev.startsWith("SWING");
-  const ehFalha = ev.endsWith("MISSED");
-  const idxFalha = ehSwing ? 9 : 12;
-
-  // Ataques feitos por um jogador
-  if (f[1].startsWith("Player-")) {
-    const j = jogador(est, f[1], f[2]);
-    j.eventos++; if (!j.inicio) j.inicio = ts; j.fim = ts;
-    let chave, nome, tipo;
-    if (ehSwing) { chave = "melee"; nome = "Ataque corpo a corpo (branco)"; tipo = "melee"; }
-    // Agrupa pelo nome: ranks diferentes da mesma magia ficam numa linha só
-    else if (ev.startsWith("RANGE")) { nome = f[10]; tipo = "ranged"; chave = "r:" + nome; }
-    else if (ev.startsWith("SPELL_PERIODIC")) { nome = f[10] + " (periódico)"; tipo = "dot"; chave = "p:" + nome; }
-    else { nome = f[10]; tipo = "spell"; chave = "s:" + nome; }
-    const escola = ehSwing ? 1 : parseInt(f[11], 16) || 1;
-    const h = j.habs[chave] || (j.habs[chave] = novaHab(nome, tipo, escola, ehSwing ? 6603 : +f[9]));
-    registrar(h, ev, f, ehFalha, idxFalha);
-  }
-
-  // Golpes corpo a corpo de criaturas contra um jogador (defesa)
-  if (ehSwing && f[5].startsWith("Player-") && !f[1].startsWith("Player-")) {
-    const j = jogador(est, f[5], f[6]);
-    registrar(j.contra, ev, f, ehFalha, idxFalha);
-  }
-}
-
-if (typeof module !== "undefined") module.exports = { novoEstado, feed, splitCSV };
-
-{
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const num = n => Math.round(n).toLocaleString("pt-BR");
-const pct = (a, b) => b ? (100 * a / b) : null;
-const fpct = v => v === null ? "—" : v.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
-const nomeCurto = n => String(n).split("-")[0];
-const hora = ts => (ts || "").split(" ")[1]?.slice(0, 5) || "";
-const TIPO = {melee: "arma", spell: "magia / golpe especial", dot: "dano periódico", ranged: "à distância"};
-let estado = null;
-const ESCOLAS = [
-  {bit: 1,  nome: "físico",   cor: "#a9814f", glifo: "espada"},
-  {bit: 2,  nome: "sagrado",  cor: "#d9a516", glifo: "sagrado"},
-  {bit: 4,  nome: "fogo",     cor: "#e2531f", glifo: "fogo"},
-  {bit: 8,  nome: "natureza", cor: "#2e9e55", glifo: "raio"},
-  {bit: 16, nome: "gelo",     cor: "#3e9fd8", glifo: "gelo"},
-  {bit: 32, nome: "sombra",   cor: "#7a4bb0", glifo: "sombra"},
-  {bit: 64, nome: "arcano",   cor: "#c4549f", glifo: "arcano"}];
-const escolaDe = n => ESCOLAS.find(e => n & e.bit) || ESCOLAS[0];
-function glifoDe(h) {
-  const n = h.nome.toLowerCase();
-  if (n.includes("windfury")) return "vento";
-  if (n.includes("totem")) return "totem";
-  if (n.includes("shield")) return "escudo";
-  if (h.tipo === "dot" && escolaDe(h.escola).bit === 1) return "gota";
-  return escolaDe(h.escola).glifo;
-}
-// Dano branco (ataque corpo a corpo): cor branca e ícone de duas armas do Wowhead
-const BRANCO = "light-dark(#aeb6c0, #f2f4f7)";
-const ICONE_BRANCO = "https://wow.zamimg.com/images/wow/icons/medium/ability_dualwield.jpg";
-const corDe = h => h.tipo === "melee" ? BRANCO : escolaDe(h.escola).cor;
-const imgBranco = `<img alt="" src="${ICONE_BRANCO}" onerror="this.parentNode.classList.remove('img')">`;
-const comWowhead = h => h.spellId && h.spellId !== 6603;
-const attrCor = h => comWowhead(h) ? ` data-cor="${+h.spellId}"` : "";
-const icone = h => h.tipo === "melee" ? `<span class="ico img branco" style="--c:${corDe(h)}"><svg viewBox="0 0 24 24"><use href="#g-espada"/></svg>${imgBranco}</span>` : `<span class="ico" style="--c:${corDe(h)}"><svg viewBox="0 0 24 24"><use href="#g-${glifoDe(h)}"/></svg><img alt=""></span>`;
-
-async function lerArquivo(file) {
-  $("#estado").textContent = "Lendo " + file.name + "…";
-  const est = novoEstado();
-  let buf = "", lidos = 0;
-  const processa = texto => {
-    buf += texto;
-    let i, ini = 0;
-    while ((i = buf.indexOf("\n", ini)) >= 0) { feed(est, buf.slice(ini, i)); ini = i + 1; }
-    buf = buf.slice(ini);
-  };
-  try {
-    if (file.stream && window.TextDecoderStream) {
-      const leitor = file.stream().pipeThrough(new TextDecoderStream()).getReader();
-      for (;;) {
-        const {value, done} = await leitor.read();
-        if (done) break;
-        lidos += value.length;
-        processa(value);
-        $("#estado").textContent = "Lendo… " + Math.min(99, Math.round(100 * lidos / file.size)) + "%";
-      }
-    } else {
-      processa(await file.text());
-    }
-    if (buf) feed(est, buf);
-  } catch (e) {
-    $("#estado").textContent = "Não consegui ler esse arquivo: " + e.message;
-    return;
-  }
-  const jogadores = Object.values(est.jogadores).filter(j => Object.keys(j.habs).length);
-  if (!jogadores.length) {
-    $("#estado").textContent = "Nenhum ataque de jogador encontrado. É mesmo um WoWCombatLog do Forever, gravado com você lutando?";
-    return;
-  }
-  estado = est;
-  $("#estado").textContent = file.name + " · " + num(est.linhas) + " eventos de combate";
-  montarSeletor(jogadores);
-}
-
-function totalDano(j) { return Object.values(j.habs).reduce((s, h) => s + h.dano, 0); }
-
-function montarSeletor(jogadores) {
-  jogadores.sort((a, b) => totalDano(b) - totalDano(a));
-  let salvo = null;
-  try { salvo = localStorage.getItem("relatorio-jogador"); } catch (e) {}
-  const sel = $("#jogador");
-  sel.innerHTML = jogadores.map(j => `<option value="${esc(j.guid)}">${esc(nomeCurto(j.nome))}</option>`).join("");
-  const preferido = jogadores.find(j => nomeCurto(j.nome) === salvo);
-  if (preferido) sel.value = preferido.guid;
-  $("#resultado").hidden = false;
-  mostrar();
-}
-
-function linhaHab(h, total, maior) {
-  const critPct = pct(h.crit, h.acertos);
-  const largura = critPct === null ? 0 : Math.min(100, critPct);
-  const falha = k => { const v = pct(h[k], h.tent); return `<td class="${v ? "f" : ""}">${fpct(h.tent ? v : null)}</td>`; };
-  const w = maior ? Math.max(1, 100 * h.dano / maior) : 0;
-  return `<tr class="lin"${attrCor(h)} style="--c:${corDe(h)};--w:${w.toFixed(1)}%">
-    <td><div class="hab"${h.spellId && h.spellId !== 6603 ? ` data-spell="${+h.spellId}"` : ""}>${icone(h)}<div>${h.spellId ? `<a class="wh" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/spell=${+h.spellId}" data-wowhead="spell=${+h.spellId}&domain=forever">${esc(h.nome)}</a>` : esc(h.nome)}</div></div></td>
-    <td>${num(h.tent)}</td>
-    <td><span class="barra">${fpct(critPct)}<i style="width:${largura * 0.4}px"></i></span></td>
-    ${falha("miss")}${falha("dodge")}${falha("parry")}${falha("block")}
-    <td class="${h.resist + h.immune ? "f" : ""}">${fpct(h.tent ? pct(h.resist + h.immune, h.tent) : null)}</td>
-    <td>${h.tipo === "melee" ? fpct(pct(h.glance, h.acertos)) : "—"}</td>
-    <td>${h.nN ? num(h.danoN / h.nN) : "—"}</td>
-    <td>${h.nC ? num(h.danoC / h.nC) : "—"}</td>
-    <td>${num(h.dano)}</td>
-    <td>${fpct(pct(h.dano, total))}</td>
-  </tr>`;
-}
-
-// Ícones e tooltips reais do Wowhead. Funciona com a página aberta no seu PC (com internet);
-// na versão publicada no Claude o navegador bloqueia e ficam os ícones de escola.
-const WH_CACHE = "wh-cache-forever-v1";
-let whCache = {};
-try { whCache = JSON.parse(localStorage.getItem(WH_CACHE) || "{}"); } catch (e) {}
-const whPendente = {};
-
-// Recria o HTML do tooltip do Wowhead só com tags e classes permitidas (nada de scripts, links ou atributos)
-const TAGS_OK = new Set(["TABLE", "TBODY", "TR", "TD", "TH", "B", "DIV", "SPAN", "BR", "SMALL"]);
-const CLASSES_OK = new Set(["q", "q0", "q1", "q2", "q3", "q4", "q5", "whtt-name", "wowhead-tooltip-requirements"]);
-function copiaSegura(origem, destino) {
-  for (const n of origem.childNodes) {
-    if (n.nodeType === 3) { destino.appendChild(document.createTextNode(n.textContent)); continue; }
-    if (n.nodeType !== 1) continue;
-    const tag = n.tagName === "A" ? "SPAN" : n.tagName;
-    if (!TAGS_OK.has(tag)) { copiaSegura(n, destino); continue; }
-    const el = document.createElement(tag);
-    for (const c of n.classList) if (CLASSES_OK.has(c)) el.classList.add(c);
-    copiaSegura(n, el);
-    destino.appendChild(el);
-  }
-}
-
-function dadosWowhead(id) {
-  if (whCache[id]) return Promise.resolve(whCache[id]);
-  if (!whPendente[id]) {
-    whPendente[id] = fetch(`https://nether.wowhead.com/tooltip/spell/${id}?dataEnv=16&locale=0`)
-      .then(r => r.ok ? r.json() : null)
-      .then(j => {
-        if (!j || !j.icon || !/^[a-z0-9_]+$/i.test(j.icon)) return null;
-        const d = {icon: j.icon, nome: String(j.name || ""), html: String(j.tooltip || "")};
-        whCache[id] = d;
-        try { localStorage.setItem(WH_CACHE, JSON.stringify(whCache)); } catch (e) {}
-        return d;
-      })
-      .catch(() => null);
-  }
-  return whPendente[id];
-}
-
-// Cor que mais se destaca no ícone: média ponderada pelos pixels mais vivos, sem a moldura
-function realce(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-  let hue = 0, s = 0;
-  if (d) {
-    s = d / (1 - Math.abs(2 * l - 1));
-    hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    hue = (hue * 60 + 360) % 360;
-  }
-  if (s < 0.12) return `hsl(${Math.round(hue)} 8% 62%)`;
-  return `hsl(${Math.round(hue)} ${Math.round(Math.max(s, 0.5) * 100)}% ${Math.round(Math.min(Math.max(l, 0.46), 0.6) * 100)}%)`;
-}
-
-function corDoIcone(url) {
-  return new Promise(res => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      try {
-        const S = 24, c = document.createElement("canvas");
-        c.width = c.height = S;
-        const x = c.getContext("2d");
-        x.drawImage(img, 0, 0, S, S);
-        const px = x.getImageData(3, 3, S - 6, S - 6).data;
-        let r = 0, g = 0, b = 0, w = 0;
-        for (let i = 0; i < px.length; i += 4) {
-          const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]);
-          const p = (mx ? (mx - mn) / mx : 0) ** 2 * (mx / 255) + 0.001;
-          r += px[i] * p; g += px[i + 1] * p; b += px[i + 2] * p; w += p;
-        }
-        res(realce(r / w, g / w, b / w));
-      } catch (e) { res(null); }
-    };
-    img.onerror = () => res(null);
-    img.src = url;
-  });
-}
-
-function salvarCache() {
-  try { localStorage.setItem(WH_CACHE, JSON.stringify(whCache)); } catch (e) {}
-}
-
-function iconesWowhead() {
-  const ids = new Set([...document.querySelectorAll("[data-spell],[data-cor]")].map(e => e.dataset.spell || e.dataset.cor));
-  for (const id of ids) {
-    dadosWowhead(id).then(async d => {
-      if (!d) return;
-      const url = `https://wow.zamimg.com/images/wow/icons/medium/${d.icon}.jpg`;
-      for (const hab of document.querySelectorAll(`.hab[data-spell="${id}"]`)) {
-        const ico = hab.querySelector(".ico"), img = ico && ico.querySelector("img");
-        if (img) { img.onload = () => ico.classList.add("img"); img.src = url; }
-      }
-      for (const chip of document.querySelectorAll(`.chips [data-cor="${id}"] i`)) {
-        const img = chip.querySelector("img");
-        if (img) { img.onload = () => chip.classList.add("img"); img.src = url; }
-      }
-      if (!d.cor) { d.cor = await corDoIcone(url); if (d.cor) salvarCache(); }
-      if (d.cor) for (const el of document.querySelectorAll(`[data-cor="${id}"]`)) el.style.setProperty("--c", d.cor);
-    });
-  }
-}
-
-const tip = document.createElement("div");
-tip.id = "tip";
-document.body.appendChild(tip);
-function posicionarTip(e) {
-  const x = Math.max(56, Math.min(e.clientX + 60, innerWidth - tip.offsetWidth - 8));
-  const y = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8);
-  tip.style.left = Math.max(8, x) + "px";
-  tip.style.top = Math.max(8, y) + "px";
-}
-document.addEventListener("mouseover", e => {
-  const hab = e.target.closest && e.target.closest(".hab[data-spell]");
-  if (!hab) return;
-  const d = whCache[hab.dataset.spell];
-  if (!d) return;
-  tip.replaceChildren();
-  const ico = document.createElement("div");
-  ico.className = "tip-ico";
-  ico.style.backgroundImage = `url(https://wow.zamimg.com/images/wow/icons/large/${d.icon}.jpg)`;
-  tip.appendChild(ico);
-  if (d.html) copiaSegura(new DOMParser().parseFromString(d.html, "text/html").body, tip);
-  else { const b = document.createElement("b"); b.className = "whtt-name"; b.textContent = d.nome; tip.appendChild(b); }
-  tip.style.display = "block";
-  posicionarTip(e);
-});
-document.addEventListener("mousemove", e => { if (tip.style.display === "block") posicionarTip(e); });
-document.addEventListener("mouseout", e => {
-  const hab = e.target.closest && e.target.closest(".hab[data-spell]");
-  if (hab && !hab.contains(e.relatedTarget)) tip.style.display = "none";
-});
-
-const golpes = n => `${num(n)} ${n === 1 ? "golpe" : "golpes"}`;
-function fig(rotulo, valor, detalhe) { return `<div class="fig1"><dt>${rotulo}</dt><dd>${valor}</dd>${detalhe ? `<small>${detalhe}</small>` : ""}</div>`; }
-
-function mostrar() {
-  if (!estado) return;
-  const j = estado.jogadores[$("#jogador").value];
-  if (!j) return;
-  try { localStorage.setItem("relatorio-jogador", nomeCurto(j.nome)); } catch (e) {}
-  const habs = Object.values(j.habs).sort((a, b) => b.dano - a.dano);
-  const total = totalDano(j);
-  const diretos = habs.filter(h => h.tipo !== "dot");
-  const soma = k => diretos.reduce((s, h) => s + h[k], 0);
-  const melee = j.habs.melee;
-  const falhasMelee = melee ? melee.miss + melee.dodge + melee.parry : 0;
-
-  $("#periodo").textContent = `${hora(j.inicio)} → ${hora(j.fim)}`;
-  $("#figs").innerHTML =
-    fig("Dano total", num(total), `${esc(nomeCurto(j.nome))} · ${hora(j.inicio)} → ${hora(j.fim)}`) +
-    fig("Crítico geral", fpct(pct(soma("crit"), soma("acertos"))), `${num(soma("acertos"))} acertos diretos`) +
-    (melee ? fig("Crítico da arma", fpct(pct(melee.crit, melee.acertos)), `${num(melee.acertos)} golpes brancos`) : "") +
-    (melee ? fig("Brancos que falharam", fpct(pct(falhasMelee, melee.tent)), "erraram, esquivados ou aparados") : "");
-
-  const fatias = habs.filter(h => h.dano > 0);
-  $("#comp").innerHTML = fatias.map(h => `<span${attrCor(h)} title="${esc(h.nome)}: ${fpct(pct(h.dano, total))}" style="--c:${corDe(h)};width:${pct(h.dano, total)}%"></span>`).join("");
-  $("#chips").innerHTML = fatias.slice(0, 10).map(h => `<span${attrCor(h)} style="--c:${corDe(h)}">${h.tipo === "melee" ? `<i class="img branco"><svg viewBox="0 0 24 24"><use href="#g-espada"/></svg>${imgBranco}</i>` : `<i><svg viewBox="0 0 24 24"><use href="#g-${glifoDe(h)}"/></svg><img alt=""></i>`}${esc(h.nome)} ${fpct(pct(h.dano, total))}</span>`).join("");
-  $("#tabela").innerHTML = `<thead><tr><th>Habilidade</th><th>Tent.</th><th>Crítico</th><th>Errou</th><th>Esquiva</th><th>Aparo</th><th>Bloqueio</th><th>Resistiu</th><th>Glancing</th><th>Média</th><th>Média crít.</th><th>Dano</th><th>% do total</th></tr></thead><tbody>` +
-    habs.map(h => linhaHab(h, total, habs[0] ? habs[0].dano : 0)).join("") + "</tbody>";
-
-  const c = j.contra;
-  $("#defesa").innerHTML = c.tent ?
-    fig("Golpes recebidos", num(c.tent), "corpo a corpo") +
-    fig("Inimigo errou", fpct(pct(c.miss, c.tent)), golpes(c.miss)) +
-    fig("Esquiva", fpct(pct(c.dodge, c.tent)), golpes(c.dodge)) +
-    fig("Aparo", fpct(pct(c.parry, c.tent)), golpes(c.parry)) +
-    fig("Bloqueio", fpct(pct(c.block + c.bloqParcial, c.tent)), "total ou parcial") +
-    fig("Crítico sofrido", fpct(pct(c.crit, c.acertos)), golpes(c.crit)) :
-    `<div class="fig1"><dd class="vazio">Nenhum golpe corpo a corpo recebido neste log.</dd></div>`;
-  iconesWowhead();
-}
-
-function copiarResumo() {
-  if (!estado) return;
-  const j = estado.jogadores[$("#jogador").value];
-  const habs = Object.values(j.habs).sort((a, b) => b.dano - a.dano);
-  const linhas = [`Relatório de combate — ${nomeCurto(j.nome)} (${hora(j.inicio)} → ${hora(j.fim)})`];
-  for (const h of habs) {
-    linhas.push(`${h.nome}: ${h.tent} tent., crit ${fpct(pct(h.crit, h.acertos))}, errou ${fpct(pct(h.miss, h.tent))}, esquiva ${fpct(pct(h.dodge, h.tent))}, aparo ${fpct(pct(h.parry, h.tent))}, dano ${num(h.dano)}`);
-  }
-  navigator.clipboard.writeText(linhas.join("\n")).then(
-    () => { $("#copiar").textContent = "Copiado!"; setTimeout(() => $("#copiar").textContent = "Copiar resumo", 1800); },
-    () => { $("#copiar").textContent = "Seu navegador bloqueou a cópia"; });
-}
-
-const zona = $("#zona"), input = $("#arquivo");
-zona.addEventListener("click", () => input.click());
-zona.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
-input.addEventListener("change", () => { if (input.files[0]) lerArquivo(input.files[0]); });
-["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); zona.classList.add("sobre"); }));
-["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); zona.classList.remove("sobre"); }));
-document.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) lerArquivo(f); });
-$("#jogador").addEventListener("change", mostrar);
-$("#copiar").addEventListener("click", copiarResumo);
-}
-</script>
+<script src="js/parser.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

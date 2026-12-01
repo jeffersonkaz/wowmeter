@@ -1,4 +1,5 @@
 import Medidor from "@/components/Medidor";
+import LutasAddon from "@/components/LutasAddon";
 
 export default function Inicio() {
   return (
@@ -6,6 +7,8 @@ export default function Inicio() {
       <Medidor/>
 
       <div className="wrap">
+        <LutasAddon/>
+
         <section className="sec" id="como">
           <p className="chamada">Passo a passo</p>
           <h2>Como gravar o log</h2>

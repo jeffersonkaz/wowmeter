@@ -127,3 +127,8 @@ footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
 #tip .wowhead-tooltip-requirements{color:#fff}
 @media(max-width:700px){nav.menu a{padding:10px 12px;font-size:13px}.fig1{padding:16px}}
 @media(prefers-reduced-motion:reduce){.comp span,.share i,.chips i{transition:none}}
+
+/* Lutas do addon (WoW Meter Combat) */
+.colar{display:block;width:100%;box-sizing:border-box;margin:8px 0 14px;padding:12px 14px;min-height:96px;resize:vertical;font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--caixa);border:1px solid var(--bronze);border-radius:3px}
+.colar:focus-visible{outline:2px solid var(--logo);outline-offset:2px}
+#lutas .faixa{margin-top:0}

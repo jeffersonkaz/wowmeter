@@ -1,0 +1,38 @@
+# WoW Meter · coleta do mercado da casa de leilões (WoW Forever), de hora em hora.
+# Precisa de 4 segredos em Settings → Secrets and variables → Actions:
+#   BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY
+name: Mercado do AH
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # todo hora, aos 17 minutos (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Só testar (não grava no Supabase)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: mercado
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Coletar preços
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          HOUSES: "114,117"
+          FETCH_NAMES: "1"
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: node coletor/coletar.mjs

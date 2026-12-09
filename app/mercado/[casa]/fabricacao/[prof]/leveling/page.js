@@ -54,6 +54,11 @@ export default async function Leveling({ params }) {
         </div>
       </section>
       <div className="wrap">
+        {prof.profession_id === 333 && (
+          <p className="aviso">Encantamento: só entram as receitas que fazem um item (bastões, varinhas, óleos, couro encantado). Os
+            encantamentos aplicados em equipamento não fazem item, não aparecem na casa de leilões e ficam fora deste cálculo, então o
+            caminho real costuma sair mais barato.</p>
+        )}
         <GuiaLeveling receitas={aqui.map(enxuto)} casa={casa.slug} casaNome={nomeCasa(casa)} prof={{ slug: prof.slug, en: prof.name_en, pt: prof.name_pt }}
           porCasa={porCasa} profs={profs.map((p) => ({ slug: p.slug, en: p.name_en, pt: p.name_pt }))}/>
         <details className="como">

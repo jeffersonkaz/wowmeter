@@ -5,7 +5,7 @@ import Glifos from "@/components/Glifos";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-inter" });
-const ubuntu = Ubuntu({ subsets: ["latin"], weight: ["700"], variable: "--font-titulo" });
+const ubuntu = Ubuntu({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-titulo" });
 
 export const metadata = {
   metadataBase: new URL("https://wowmeter.com.br"),

@@ -12,7 +12,7 @@
 //   HOUSES        114,117 (padrão: Horda e Neutra do Normal US)
 //   DRY_RUN=1     não grava nada, só mostra o resumo (precisa só das chaves da Blizzard)
 //   INPUT_JSON    caminho de um JSON de leilões salvo, para testar sem chamar a Blizzard
-//   FETCH_NAMES=1 tenta buscar nomes de itens novos (até 150 por execução)
+//   FETCH_NAMES=1 tenta buscar nomes de itens novos (até 600 por execução)
 //
 // Regras da API da Blizzard seguidas aqui: nada guardado por mais de 30 dias; uso gratuito; crédito
 // "Auction data from Blizzard Entertainment's Game Data API" onde os preços aparecerem.
@@ -216,7 +216,7 @@ async function collect(house, tok) {
 async function fetchNames(ids, tok) {
   const known = await sb(`items?select=item_id&item_id=in.(${ids.slice(0, 2000).join(",")})`);
   const have = new Set((known || []).map((r) => r.item_id));
-  const missing = ids.filter((id) => !have.has(id)).slice(0, 150);
+  const missing = ids.filter((id) => !have.has(id)).slice(0, 600);
   const rows = [];
   for (const id of missing) {
     for (const ns of [`static-forever-${REGION}`, `static-classic1x-${REGION}`]) {

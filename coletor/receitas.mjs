@@ -3,6 +3,7 @@
 // Lê da Game Data API: profissões → níveis → receitas → reagentes e item feito. Grava na tabela recipes
 // e completa os dados dos reagentes (nome, ícone, preço no vendedor) na tabela items.
 // Roda uma vez por semana (as receitas quase não mudam). Mesmas variáveis de ambiente do coletar.mjs.
+import { readFile } from "node:fs/promises";
 import { token, blizzard, upsert, selectAll, STATIC } from "./coletar.mjs";
 
 const env = process.env;
@@ -23,29 +24,27 @@ const PROFISSOES = [
   { id: 202, slug: "engenharia", pt: "Engenharia" }, { id: 197, slug: "alfaiataria", pt: "Alfaiataria" },
   { id: 171, slug: "alquimia", pt: "Alquimia" }, { id: 185, slug: "culinaria", pt: "Culinária" },
   { id: 186, slug: "mineracao", pt: "Mineração" }, { id: 129, slug: "primeiros-socorros", pt: "Primeiros Socorros" },
-  { id: 333, slug: "encantamento", pt: "Encantamento" }, { id: 40, slug: "venenos", pt: "Venenos", en: "Poisons" },
+  { id: 333, slug: "encantamento", pt: "Encantamento" },
 ];
-const VENENOS_OFFSET = 10_000_000; // receitas de venenos vêm do Wowhead (a API não tem): id = feitiço + offset
 
-// Listas do Wowhead (WoW Forever) de uma perícia: cada receita com as cores de dificuldade
-// [laranja, amarelo, verde, cinza], o item feito e os reagentes.
-async function wowhead(skill) {
-  const r = await fetch(`https://www.wowhead.com/forever/skill=${skill}`, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; WoWMeterBot/1.0; +https://wowmeter.com.br)", "Accept-Language": "en-US" },
-  }).catch(() => null);
-  if (!r || !r.ok) { log(`wowhead skill=${skill}: HTTP ${r?.status || "rede"}`); return []; }
-  const h = await r.text();
-  const out = [];
-  for (let i = h.indexOf("data: ["); i >= 0; i = h.indexOf("data: [", i + 7)) {
-    let d = 0, j = i + 6;
-    for (; j < h.length; j++) { if (h[j] === "[") d++; else if (h[j] === "]" && --d === 0) break; }
-    try {
-      for (const o of JSON.parse(h.slice(i + 6, j + 1))) {
-        if (o && Array.isArray(o.colors) && Array.isArray(o.creates) && Array.isArray(o.skill) && o.skill.includes(skill)) out.push(o);
-      }
-    } catch {}
+// Dados do Wowhead (WoW Forever) guardados em coletor/dados/wowhead-receitas-forever.json: para cada receita,
+// as cores de dificuldade [laranja, amarelo, verde, cinza], o nível em que se aprende, de onde vem
+// (6 treinador, 5 vendedor, 2 drop, 4 missão) e o custo no treinador; e os itens de receita (Pattern:, Plans: …).
+// O arquivo foi gerado a partir das listas públicas de profissões do Wowhead; atualize-o quando mudarem receitas.
+async function dadosWowhead() {
+  const url = new URL("./dados/wowhead-receitas-forever.json", import.meta.url);
+  const j = JSON.parse(await readFile(url, "utf8"));
+  const porProf = new Map();
+  for (const p of j.profissoes) {
+    const spells = p.spells.map(([id, nome, item, qmin, qmax, cores, aprende, fonte, treino, reag, sobe]) => ({ id, nome, item, qmin, qmax, cores, aprende, fonte, treino, reag, sobe }));
+    const itens = new Map();
+    for (const [id, nome, , fonte, nivel] of p.receitas) {
+      const alvo = nome.replace(/^(Pattern|Plans|Schematic|Recipe|Formula|Manual|Design|Technique): /, "");
+      if (!itens.has(alvo)) itens.set(alvo, { id, fonte, nivel });
+    }
+    porProf.set(p.skill, { spells, itens });
   }
-  return out;
+  return porProf;
 }
 
 async function main() {
@@ -86,28 +85,19 @@ async function main() {
   })).filter(Boolean);
   log(`receitas lidas: ${linhas.length} de ${ids.length}; com item feito: ${linhas.filter((l) => l.crafted_item_id).length}`);
   if (exemplo) log("exemplo:", JSON.stringify({ name: loc(exemplo.name, "en_US"), crafted_item: exemplo.crafted_item, crafted_quantity: exemplo.crafted_quantity, reagents: exemplo.reagents?.slice(0, 3) }));
-  // Cores de dificuldade do Wowhead, ligadas pelo item feito; venenos inteiros vêm de lá
+  // Dados do Wowhead, ligados pelo item feito (e pelo nome, quando dois feitiços fazem o mesmo item)
+  const wh = await dadosWowhead();
   let comCor = 0;
-  for (const p of PROFISSOES) {
-    const wh = await wowhead(p.id);
-    const porItem = new Map();
-    for (const o of wh) if (!porItem.has(o.creates[0]) || o.name === porItem.get(o.creates[0]).name) porItem.set(o.creates[0], o);
-    if (p.id === 40) {
-      for (const o of wh) {
-        linhas.push({ recipe_id: VENENOS_OFFSET + o.id, profession_id: 40, profession_en: "Poisons", profession_pt: "Venenos", skill_tier: "Poisons",
-          name_en: o.name, name_pt: null, crafted_item_id: o.creates[0], crafted_qty: o.creates[1] && o.creates[2] ? (o.creates[1] + o.creates[2]) / 2 : 1,
-          reagents: (o.reagents || []).map(([id, qty]) => ({ id, qty })), updated_at: new Date().toISOString() });
-      }
-    }
-    for (const l of linhas) {
-      if (l.profession_id !== p.id) continue;
-      const o = porItem.get(l.crafted_item_id);
-      if (o) { l.colors = o.colors; l.learned_at = o.learnedat ?? o.colors[0]; comCor++; }
-    }
-    log(`wowhead ${p.slug}: ${wh.length} receitas com cores`);
+  for (const l of linhas) {
+    const p = wh.get(l.profession_id);
+    const cands = p ? p.spells.filter((x) => x.item === l.crafted_item_id) : [];
+    const o = cands.find((x) => x.nome === l.name_en) || cands[0];
+    const it = o && p.itens.get(o.nome);
+    l.colors = o?.cores ?? null; l.learned_at = o?.aprende ?? null; l.source = o?.fonte ?? null;
+    l.training_cost = o?.treino ?? null; l.recipe_item = it?.id ?? null; l.wh_spell = o?.id ?? null;
+    if (l.colors) comCor++;
   }
-  for (const l of linhas) { l.colors = l.colors ?? null; l.learned_at = l.learned_at ?? null; }
-  log(`receitas com cores de dificuldade: ${comCor} de ${linhas.length}`);
+  log(`receitas com dados do Wowhead: ${comCor} de ${linhas.length}`);
 
   // Nome e ícone de cada profissão
   const profs = [];
@@ -123,7 +113,7 @@ async function main() {
 
   // Reagentes e itens feitos: dados que faltam e o preço no vendedor
   const precisa = new Set();
-  for (const l of linhas) { if (l.crafted_item_id) precisa.add(l.crafted_item_id); for (const g of l.reagents) precisa.add(g.id); }
+  for (const l of linhas) { if (l.crafted_item_id) precisa.add(l.crafted_item_id); if (l.recipe_item) precisa.add(l.recipe_item); for (const g of l.reagents) precisa.add(g.id); }
   const ja = new Set((await selectAll("items?select=item_id&purchase_price=not.is.null")).map((r) => r.item_id));
   const faltam = [...precisa].filter((id) => !ja.has(id));
   const itens = (await emLotes(faltam, 10, async (id) => {

@@ -171,3 +171,98 @@ svg.graf .eixo{font:11px var(--sans);fill:var(--ink2)}
 .item-pagina .cabeca::before{content:"";position:absolute;inset:0;z-index:-1;background:url(/goblin-faixa.webp) right center/auto 100% no-repeat;
   -webkit-mask-image:linear-gradient(90deg,transparent 45%,#000 80%);mask-image:linear-gradient(90deg,transparent 45%,#000 80%)}
 @media(max-width:900px){.item-pagina .cabeca::before{opacity:.35}}
+
+/* Abas do mercado (Preços, Fabricação, Lista de compras) */
+.barra-nomes{justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.abas-mercado{display:flex;gap:4px}
+.abas-mercado a{font:700 13px var(--sans);letter-spacing:.6px;text-transform:uppercase;color:var(--ink2);text-decoration:none;padding:8px 14px;border-bottom:2px solid transparent}
+.abas-mercado a:hover{color:var(--ink)}
+.abas-mercado a[aria-current="page"]{color:var(--logo);border-bottom-color:var(--ouro)}
+.caixa h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.caixa h3 .mais{font:600 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--ouro2);text-decoration:none}
+.caixa h3 .mais:hover{color:var(--logo)}
+
+/* Fabricação */
+.fabricacao .cabeca h1{margin-bottom:12px}
+.intro-fab{font-size:17px;line-height:1.6;max-width:900px;margin:0;color:var(--ink)}
+.intro-fab a{color:var(--ouro)}
+.titulo-prof{display:flex;align-items:center;gap:16px}
+.titulo-prof .ico-item{width:52px;height:52px;border-radius:4px}
+.profs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:28px}
+.prof{display:block;background:var(--caixa);border:1px solid var(--bronze);border-left:3px solid var(--bronze);padding:16px 18px;text-decoration:none;color:var(--ink)}
+.prof:hover{border-color:#ab7833}
+.prof.lider{border-left-color:var(--ouro)}
+.prof-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.prof h2{font:400 26px/1.15 var(--serif);margin:0;color:var(--ink)}
+.prof-num{display:block;color:var(--ink2);font-size:14px;margin:6px 0 10px}
+.prof-num b{font:700 26px Arial,sans-serif;color:var(--ouro);margin-right:6px}
+.prof ol{list-style:none;margin:0;padding:10px 0 0;border-top:1px solid var(--div)}
+.prof li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;font-size:13px}
+.prof li .item{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
+.prof li .nome-item{font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.prof .vazio{font-size:14px;margin:8px 0 0}
+details.como{margin-top:24px;background:var(--caixa);border:1px solid var(--bronze);padding:12px 18px}
+details.como summary{cursor:pointer;font:700 13px Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:var(--ouro)}
+details.como p{color:var(--ink2);max-width:900px}
+
+.faixa-fab{margin-top:24px}
+.faixa-fab .fig1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abas-prof{display:flex;flex-wrap:wrap;margin:28px 0 14px;border:1px solid var(--bronze);width:max-content;max-width:100%}
+.abas-prof a{font:700 12.5px var(--sans);letter-spacing:.7px;text-transform:uppercase;color:var(--ink2);text-decoration:none;padding:10px 14px;border-right:1px solid var(--div)}
+.abas-prof a:last-child{border-right:0}
+.abas-prof a:hover{color:var(--ink)}
+.abas-prof a[aria-current="page"]{background:linear-gradient(110deg,#efd08b,#ce9345);color:#211307}
+
+.ctrl-fab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:12px}
+.ctrl-fab .rotulo{font:700 11px Arial,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink2)}
+.pilulas{display:flex;flex-wrap:wrap;gap:6px}
+.pilulas button{font:600 13px var(--sans);min-height:34px;padding:4px 14px;border-radius:20px;border:1px solid var(--div);background:var(--caixa2);color:var(--ink);cursor:pointer}
+.pilulas button[aria-pressed="true"]{background:linear-gradient(110deg,#efd08b,#ce9345);color:#211307;border-color:#e9c274}
+.pericia{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pericia label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
+.pericia input{width:96px;font:500 14px var(--sans);min-height:36px;padding:0 10px;border-radius:20px;border:1px solid var(--div);background:var(--caixa2);color:var(--ink)}
+.pericia .btn{min-height:36px;padding:6px 14px;border-radius:20px;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px}
+.aviso-pericia{font-size:14px;color:var(--ink2);margin:0 0 12px}
+.aviso-pericia button{background:none;border:0;color:var(--ouro);text-decoration:underline;cursor:pointer;font:inherit}
+
+.caixa-tabela{border:1px solid var(--bronze);background:var(--caixa)}
+.barra-tabela{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--div)}
+.barra-tabela input[type="search"]{font:500 14px var(--sans);min-height:36px;padding:0 12px;width:min(320px,100%);border:1px solid var(--div);background:var(--caixa2);color:var(--ink)}
+.barra-tabela .btn{min-height:36px;padding:6px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.barra-tabela .conta{margin-left:auto;color:var(--ink2);font-size:13px}
+.painel-fab{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px;padding:14px;border-bottom:1px solid var(--div);background:var(--caixa2)}
+.painel-fab label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink2)}
+.painel-fab.colunas label{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.painel-fab input[type="number"]{font:500 14px var(--sans);min-height:36px;padding:0 10px;border:1px solid var(--div);background:var(--caixa);color:var(--ink)}
+.painel-fab select{min-height:36px;font-size:14px}
+.painel-fab .btn{align-self:end;min-height:36px;padding:6px 14px;font-size:12.5px}
+.caixa-tabela .scroll{border:0}
+table.receitas th{font:700 11.5px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:10px}
+table.receitas th button.ord{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:0}
+table.receitas th button.ord:hover{color:var(--logo)}
+table.receitas th.dest{color:var(--logo)}
+table.receitas td{vertical-align:top;padding:10px;font-size:14px}
+table.receitas td:first-child{min-width:420px}
+.rec{display:flex;align-items:center;gap:8px}
+.rec .cls{font-size:12px;color:var(--ink2)}
+.estrela{background:none;border:0;color:#5b4a33;font-size:16px;cursor:pointer;padding:0 2px;line-height:1}
+.estrela.on{color:var(--ouro)}
+.mats{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0 30px}
+.mats a{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);text-decoration:none}
+.mats a:hover span{text-decoration:underline}
+.mats a.sem-preco{opacity:.55}
+.mats .vend{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ouro)}
+.add-lista{background:none;border:1px solid var(--div);color:var(--ink2);font:12px var(--sans);padding:1px 8px;cursor:pointer}
+.add-lista:hover{color:var(--logo);border-color:#ab7833}
+.selo{display:inline-block;margin-left:6px;font:600 11px var(--sans);padding:0 5px;border:1px solid currentColor;border-radius:2px}
+.selo.certo{color:#ff9a3c}.selo.provavel{color:#f2d14e}.selo.raro{color:#7fc77a}.selo.cinza{color:#8c8c8c}
+.pos{color:var(--sobe)}.neg{color:var(--desce)}
+td .pos .moeda span,td .neg .moeda span{color:inherit}
+td.dest{font-weight:600}
+
+.lista-vazia{font-size:16px;margin:32px 0}
+.qtd-ctrl{display:inline-flex;align-items:center;gap:8px}
+.qtd-ctrl button,.tirar{background:var(--caixa2);border:1px solid var(--div);color:var(--ink);min-width:28px;min-height:28px;cursor:pointer}
+.tirar{padding:0 10px;font-size:13px;color:var(--ink2)}
+.lista-compras .faixa{margin-top:28px}
+.rec a.nome-item{text-decoration:none}.rec a.nome-item:hover{text-decoration:underline}

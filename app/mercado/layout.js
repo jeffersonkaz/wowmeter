@@ -1,5 +1,6 @@
 import SeletorNomes from "@/components/mercado/SeletorNomes";
 import TooltipItem from "@/components/mercado/TooltipItem";
+import AbasMercado from "@/components/mercado/AbasMercado";
 import "./mercado.css";
 
 // Aplica a escolha de idioma dos nomes antes de a página aparecer (o nome "wm-nomes" está também no SeletorNomes)
@@ -14,7 +15,7 @@ export default function LayoutMercado({ children }) {
   return (
     <div id="mercado">
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }}/>
-      <div className="barra-nomes wrap"><SeletorNomes/></div>
+      <div className="barra-nomes wrap"><AbasMercado/><SeletorNomes/></div>
       {children}
       <TooltipItem/>
       <footer className="wrap rodape-mercado">

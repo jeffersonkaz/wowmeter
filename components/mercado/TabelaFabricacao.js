@@ -97,12 +97,14 @@ export default function TabelaFabricacao({ linhas, casa, prof, pericia: periciaI
   const escolherMostrar = (m) => { setMostrar(m); gravar("wm-fab-mostrar", m); };
   const ordenar = (id) => setOrdem((o) => (o.col === id ? { col: id, dir: o.dir === "desc" ? "asc" : "desc" } : { col: id, dir: id === "nome" ? "asc" : "desc" }));
   const alternarColuna = (id) => { const n = ocultas.includes(id) ? ocultas.filter((x) => x !== id) : [...ocultas, id]; setOcultas(n); gravar("wm-fab-colunas", n); };
-  const alternarFav = (item) => { const n = favoritas.includes(item) ? favoritas.filter((x) => x !== item) : [...favoritas, item]; setFavoritas(n); gravar("wm-favoritos", n); };
+  const alternarFav = (item) => setFavoritas((f) => { const n = f.includes(item) ? f.filter((x) => x !== item) : [...f, item]; gravar("wm-favoritos", n); return n; });
   const naLista = (id) => lista.find((x) => x.id === id);
-  const adicionar = (r) => {
-    const n = naLista(r.id) ? lista.map((x) => (x.id === r.id ? { ...x, n: x.n + 1 } : x)) : [...lista, { id: r.id, prof: prof.slug, n: 1 }];
-    setLista(n); gravar("wm-lista", n);
-  };
+  const adicionar = (r) => setLista((atual) => {
+    const base = ler("wm-lista", atual); // a lista pode ter mudado em outra aba
+    const n = base.some((x) => x.id === r.id) ? base.map((x) => (x.id === r.id ? { ...x, n: x.n + 1 } : x)) : [...base, { id: r.id, prof: prof.slug, n: 1 }];
+    gravar("wm-lista", n);
+    return n;
+  });
   const aplicarPericia = (e) => {
     e.preventDefault();
     setPericiaAtiva(pericia);

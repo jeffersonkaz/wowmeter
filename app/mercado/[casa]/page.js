@@ -103,7 +103,7 @@ export default async function PaginaMercado({ params, searchParams }) {
           <p className="chamada ao-vivo"><i aria-hidden="true"/> Preços ao vivo · retrato das {horaBrasilia(info?.snapshot_at)} (Brasília, {haQuanto(info?.snapshot_at, agora)})</p>
           <h1>Casa de leilões<span>do WoW Forever</span></h1>
           <p className="intro">
-            Os preços de todas as casas de leilões dos EUA, lidos da Blizzard de hora em hora: menor preço, preço de mercado,
+            Os preços de todas as casas de leilões dos EUA e das Américas, lidos da Blizzard de hora em hora: menor preço, preço de mercado,
             quanto vende por dia e se está caro ou barato perto do costume. Escolha a casa, procure o item e veja o histórico.
           </p>
           <form className="busca-hero" action={`/mercado/${casa.slug}`} method="get" role="search">

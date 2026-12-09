@@ -289,7 +289,9 @@ table.caminho th:last-child{text-align:left}
 
 /* Fabricação: hero com o goblin artesão e faixa de arte nas páginas internas */
 .hero-fab{min-height:320px}
-.hero-fab .hero-art{object-position:70% 38%}
+/* a arte já vem com o lado esquerdo escuro: mostra inteira, na altura do hero, encostada à direita */
+.hero-fab .hero-art{width:auto;max-width:100%;height:100%;object-fit:cover;object-position:right center;-webkit-mask-image:none;mask-image:none}
+.hero-fab .hero-sombra{background:linear-gradient(90deg,rgba(12,9,6,.9),rgba(15,10,6,.5) 35%,transparent 60%),linear-gradient(0deg,var(--bg),transparent 30%)}
 .hero-fab .wrap{padding-bottom:30px}
 .hero-fab h1{margin-bottom:16px}
 .hero-fab .intro-fab{max-width:760px}

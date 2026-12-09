@@ -60,7 +60,7 @@ export default async function PaginaMercado({ params, searchParams }) {
     if (!filtrando && pag === 1) {
       pedidos.push(Promise.all([
         destaque("gold_24h=gt.0", "gold_24h.desc"),
-        destaque("sold_24h=gt.0", "sold_24h.desc"),
+        consulta(`rpc/best_crafts?p_house=${casa.id}&p_limit=5`).then((r) => r.dados).catch(() => []),
         destaque("chg_24h=not.is.null&qty=gte.5&mkt=gte.500", "chg_24h.desc"),
         destaque("chg_24h=not.is.null&qty=gte.5&mkt=gte.500", "chg_24h.asc"),
         destaque("vs_usual=lt.0.8&sold_24h=gt.2&mkt=gte.100", "vs_usual.asc"),
@@ -153,8 +153,8 @@ export default async function PaginaMercado({ params, searchParams }) {
             <div className="caixas">
               <Caixa titulo="Mais ouro negociado em 24 h" itens={painel[0]} link={linkItem} vazio="Aparece depois das primeiras horas de vendas medidas."
                 valor={(i) => <span className="dir"><span className="qtd">{num(i.sold_24h)} {i.sold_24h === 1 ? "vendido" : "vendidos"}</span> <b><Moeda c={i.gold_24h} semCobre/></b></span>}/>
-              <Caixa titulo="Mais vendidos em 24 h" itens={painel[1]} link={linkItem} vazio="Aparece depois das primeiras horas de vendas medidas."
-                valor={(i) => <span className="dir"><b>{num(i.sold_24h)}</b> un.</span>}/>
+              <Caixa titulo="Melhores fabricações" itens={painel[1]} link={linkItem} vazio="Nenhuma receita com lucro entre os itens vendidos nas últimas 24 h."
+                valor={(i) => <span className="dir" title={`Vende por ${Math.floor(i.sell / 10000)}g, reagentes custam ${Math.floor(i.cost / 10000)}g`}><span className="qtd">{i.profession}</span> <b className="lucro"><Moeda c={i.profit} semCobre/></b></span>}/>
               <Caixa titulo="Maiores altas em 24 h" itens={painel[2]} link={linkItem} vazio="Aparece depois de um dia de coleta."
                 valor={(i) => <span className="dir"><Variacao v={i.chg_24h} casas={0}/></span>}/>
               <Caixa titulo="Maiores quedas em 24 h" itens={painel[3]} link={linkItem} vazio="Aparece depois de um dia de coleta."

@@ -65,6 +65,7 @@ html[data-nomes="pt"] .n-en{display:none}
 .caixa .dir b{color:var(--ink);font-weight:600}
 .caixa .dir small{display:block;font-size:11.5px}
 .caixa .dir .qtd{font-size:12.5px;margin-right:8px}
+.caixa .dir b.lucro,.caixa .dir b.lucro .moeda>span{color:var(--sobe)}
 .caixa p.vazio{font-size:14px;margin:4px 0}
 
 a.item{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}

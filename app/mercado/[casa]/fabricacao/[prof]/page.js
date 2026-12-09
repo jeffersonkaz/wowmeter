@@ -39,7 +39,7 @@ export default async function Profissao({ params, searchParams }) {
   const N = (en, pt) => <><span className="n-en">{en}</span><span className="n-pt">{pt}</span></>;
 
   return (
-    <main className="mercado fabricacao">
+    <main className="mercado fabricacao fab-faixa">
       <section className="cabeca">
         <div className="wrap">
           <p className="trilha">

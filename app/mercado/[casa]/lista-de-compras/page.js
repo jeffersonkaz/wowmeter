@@ -18,7 +18,7 @@ export default async function Lista({ params }) {
   if (!casa) notFound();
   const profs = await consulta("professions?select=profession_id,slug,name_en,name_pt&order=ord", { revalidar: 3600 }).then((r) => r.dados).catch(() => []);
   return (
-    <main className="mercado fabricacao">
+    <main className="mercado fabricacao fab-faixa">
       <section className="cabeca">
         <div className="wrap">
           <p className="trilha"><Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › <Link href={`/mercado/${casa.slug}/fabricacao`}>Fabricação</Link> › Lista de compras</p>

@@ -25,7 +25,9 @@ export default async function Fabricacao({ params }) {
 
   return (
     <main className="mercado fabricacao">
-      <section className="cabeca">
+      <section className="hero hero-mercado hero-fab">
+        <img className="hero-art" src="/goblin-artesao.webp" alt="" width="1920" height="1080"/>
+        <div className="hero-sombra"/>
         <div className="wrap">
           <p className="trilha"><Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › Fabricação</p>
           <h1>Lucro de fabricação</h1>

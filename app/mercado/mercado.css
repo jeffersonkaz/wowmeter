@@ -286,3 +286,12 @@ table.caminho th:nth-child(2){text-align:left}
 .como-aprender{text-align:left!important;white-space:normal!important;color:var(--ink2);font-size:13.5px;min-width:220px}
 .item-receita{color:var(--ink);text-decoration:underline dotted;cursor:help}
 table.caminho th:last-child{text-align:left}
+
+/* Fabricação: hero com o goblin artesão e faixa de arte nas páginas internas */
+.hero-fab{min-height:440px}
+.hero-fab h1{margin-bottom:16px}
+.hero-fab .intro-fab{max-width:760px}
+.fab-faixa .cabeca{position:relative;isolation:isolate}
+.fab-faixa .cabeca::before{content:"";position:absolute;inset:0;z-index:-1;background:url(/goblin-artesao-faixa.webp) right center/auto 100% no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent 45%,#000 80%);mask-image:linear-gradient(90deg,transparent 45%,#000 80%)}
+@media(max-width:900px){.fab-faixa .cabeca::before{opacity:.35}}

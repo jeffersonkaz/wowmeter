@@ -5,7 +5,10 @@
 .n-pt{display:none}
 html[data-nomes="pt"] .n-pt{display:inline}
 html[data-nomes="pt"] .n-en{display:none}
-.nome-item{font-weight:600}
+/* Nome do item na fonte dos tooltips do Wowhead/jogo (Verdana); o título grande da página do item fica em Georgia */
+.nome-item{font:400 14px/1.4 Verdana,"Open Sans",Arial,sans-serif}
+.caixa .nome-item{font-size:13px}
+.item-topo h1 .nome-item{font:inherit}
 .q0{color:#9d9d9d}.q1{color:#f2efe8}.q2{color:#1eff00}.q3{color:#3d9bff}.q4{color:#b866ff}.q5{color:#ff8000}.q6{color:#e6cc80}.q7{color:#00ccff}
 
 .barra-nomes{display:flex;justify-content:flex-end;padding-top:14px}
@@ -93,7 +96,6 @@ td .vazio,td.vazio{color:var(--ink2)}
 .item-topo{display:flex;align-items:center;gap:18px;margin:6px 0 8px}
 .item-topo .ico-item{width:64px;height:64px;border-radius:5px;box-shadow:0 0 0 2px rgba(0,0,0,.8),0 0 0 3px var(--bronze)}
 .item-topo h1{margin:0 0 4px;letter-spacing:-1px}
-.item-topo .nome-item{font-weight:400}
 .grafico{background:var(--caixa);border:1px solid var(--bronze);padding:8px 16px 16px}
 .grafico .abas{border-bottom:1px solid var(--div);margin-bottom:10px}
 .grafico .abas button:disabled{opacity:.4;cursor:default}

@@ -38,7 +38,7 @@ const MAIN = new Set([111, 114, 117]);
 const HOUSES = (env.HOUSES || Object.keys(RULESET_OF).join(",")).split(",").map((s) => Number(s.trim())).filter((h) => RULESET_OF[h]);
 const DRY = env.DRY_RUN === "1";
 const STATE_DIR = env.STATE_DIR || "state";
-const ITEM_BUDGET = Number(env.ITEM_BUDGET || 800);
+const ITEM_BUDGET = Number(env.ITEM_BUDGET || 3000);
 const KEEP_HOURLY_DAYS = 14, KEEP_DAILY_DAYS = 30, KEEP_INDEX_DAYS = 30;
 const JUMP = 1.5, LEVELS = 15;
 const HOUR = 3600e3, DAY = 86400e3;
@@ -71,7 +71,14 @@ async function blizzard(path, tok, { ns = DYN, since, locale = "en_US" } = {}) {
   const url = `${API}${path}?namespace=${ns}${locale ? `&locale=${locale}` : ""}`;
   const headers = { Authorization: `Bearer ${tok}` };
   if (since) headers["If-Modified-Since"] = since;
-  const r = await fetch(url, { headers });
+  let r;
+  for (let tries = 0; ; tries++) {
+    r = await fetch(url, { headers }).catch(() => null);
+    const retry = !r || r.status === 429 || r.status >= 500;
+    if (!retry || tries >= 4) break;
+    await new Promise((ok) => setTimeout(ok, 1000 * 2 ** tries)); // limite da Blizzard: 100 pedidos por segundo
+  }
+  if (!r) return { error: "rede" };
   if (r.status === 304) return { notModified: true };
   if (!r.ok) return { error: r.status };
   return { data: await r.json(), lastModified: r.headers.get("last-modified") };
@@ -341,6 +348,9 @@ const loc = (v, k) => (v && typeof v === "object" ? v[k] || v.en_US || null : v 
 
 async function itemInfo(id, tok) {
   const it = await blizzard(`/data/wow/item/${id}`, tok, { ns: STATIC, locale: null });
+  // item que a API não conhece: marcado (classe -1) para não ser buscado de novo a cada hora
+  if (it.error === 404) return { item_id: id, name_en: null, name_pt: null, quality: null, class_id: -1, subclass_id: null,
+    class_name: null, item_level: null, req_level: null, sell_price: null, stack: null, icon: null, updated_at: new Date().toISOString() };
   if (!it.data) return null;
   const j = it.data;
   let icon = null;
@@ -359,12 +369,13 @@ async function fetchItems(ids, tok) {
   const known = new Set((await selectAll("items?select=item_id&class_id=not.is.null")).map((r) => r.item_id));
   const missing = [...ids].filter((id) => !known.has(id)).slice(0, ITEM_BUDGET);
   const rows = [];
-  for (let i = 0; i < missing.length; i += 8) {
-    const got = await Promise.all(missing.slice(i, i + 8).map((id) => itemInfo(id, tok).catch(() => null)));
+  for (let i = 0; i < missing.length; i += 10) {
+    const got = await Promise.all(missing.slice(i, i + 10).map((id) => itemInfo(id, tok).catch(() => null)));
     rows.push(...got.filter(Boolean));
+    if (rows.length >= 500) { await upsert("items", rows.splice(0), "item_id"); }
   }
   if (rows.length) await upsert("items", rows, "item_id");
-  log(`itens: ${rows.length} com dados novos (${missing.length} tentados, ${known.size} já conhecidos)`);
+  log(`itens: ${missing.length} buscados, ${known.size} já conhecidos, ${Math.max(0, [...ids].length - known.size - missing.length)} ficam para a próxima`);
 }
 
 async function main() {

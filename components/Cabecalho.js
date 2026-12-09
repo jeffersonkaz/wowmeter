@@ -11,6 +11,7 @@ export default function Cabecalho() {
         <a href="/#dano">Dano</a>
         <a href="/#cura">Cura</a>
         <a href="/#como">Como gravar</a>
+        <a href="/mercado">Mercado</a>
       </nav>
     </header>
   );

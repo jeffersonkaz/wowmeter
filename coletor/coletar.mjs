@@ -356,7 +356,7 @@ async function itemInfo(id, tok) {
   let icon = null;
   const m = await blizzard(`/data/wow/media/item/${id}`, tok, { ns: STATIC, locale: null });
   const url = m.data?.assets?.find((a) => a.key === "icon")?.value;
-  if (url) icon = url.split("/").pop().replace(/\.(jpg|png)$/, "");
+  if (url) icon = url; // endereço completo do ícone (no Forever o arquivo tem número, não nome)
   return {
     item_id: id, name_en: loc(j.name, "en_US"), name_pt: loc(j.name, "pt_BR"), quality: j.quality?.type || null,
     class_id: j.item_class?.id ?? null, subclass_id: j.item_subclass?.id ?? null, class_name: loc(j.item_class?.name, "pt_BR"),

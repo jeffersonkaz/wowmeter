@@ -1,0 +1,124 @@
+/* Mercado da casa de leilões — mesmo visual do WoW Meter (madeira escura, pergaminho, dourado) */
+#mercado{--sobe:#7fc77a;--desce:#ef7a5f}
+
+/* Nomes dos itens: inglês (padrão) ou português */
+.n-pt{display:none}
+html[data-nomes="pt"] .n-pt{display:inline}
+html[data-nomes="pt"] .n-en{display:none}
+.nome-item{font-weight:600}
+.q0{color:#9d9d9d}.q1{color:#f2efe8}.q2{color:#1eff00}.q3{color:#3d9bff}.q4{color:#b866ff}.q5{color:#ff8000}.q6{color:#e6cc80}.q7{color:#00ccff}
+
+.barra-nomes{display:flex;justify-content:flex-end;padding-top:14px}
+.seletor-nomes{display:flex;align-items:center;gap:6px;font:12px Arial,sans-serif;color:var(--ink2)}
+.seletor-nomes span{margin-right:4px;letter-spacing:.6px;text-transform:uppercase;font-weight:700;font-size:11px;color:var(--ouro)}
+.seletor-nomes button{font:700 13px var(--sans);min-height:34px;padding:4px 12px;border-radius:3px;border:1px solid #ab7833;background:var(--caixa2);color:var(--ink2);cursor:pointer}
+.seletor-nomes button[aria-pressed="true"]{background:linear-gradient(110deg,#efd08b,#ce9345);color:#211307;border-color:#e9c274}
+.seletor-nomes button:focus-visible{outline:2px solid var(--logo);outline-offset:2px}
+
+/* Cabeça da página */
+.mercado .cabeca{border-bottom:1px solid var(--bronze);background:radial-gradient(at 85% 0%,rgba(237,188,104,.08),transparent 50%),linear-gradient(180deg,#160f0a,var(--bg))}
+.mercado .cabeca .wrap{padding-top:8px;padding-bottom:26px}
+.mercado .cabeca h1{font-size:clamp(36px,5vw,62px);margin-bottom:10px}
+.trilha a{color:var(--ink2);text-decoration:none}.trilha a:hover{color:var(--logo)}
+.sub{color:var(--ink2);font-size:14.5px;margin:0 0 6px}
+.aviso{border:1px solid var(--fail);color:var(--fail);padding:12px 16px;margin:20px 0}
+
+/* Seletor de casas */
+.casas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:18px}
+.casas>a,.outras summary{font:700 14px var(--sans);padding:9px 16px;border:1px solid #ab7833;border-radius:3px;background:var(--caixa2);color:var(--ink);text-decoration:none;cursor:pointer;min-height:40px;display:inline-flex;align-items:center}
+.casas>a[aria-current="page"]{background:linear-gradient(110deg,#efd08b,#ce9345);color:#211307;border-color:#e9c274}
+.casas a:hover{color:var(--logo)}.casas>a[aria-current="page"]:hover{color:#211307}
+.outras{position:relative}
+.outras summary{list-style:none;color:var(--ouro)}
+.outras summary::-webkit-details-marker{display:none}
+.outras summary::after{content:"▾";margin-left:8px}
+.outras>div{position:absolute;z-index:5;top:calc(100% + 4px);left:0;display:grid;min-width:220px;background:var(--caixa);border:1px solid var(--bronze);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.outras>div a{padding:9px 14px;color:var(--ink);text-decoration:none;font-size:14px;border-bottom:1px solid var(--div)}
+.outras>div a[aria-current="page"]{color:var(--logo);font-weight:700}
+
+.mercado .faixa{margin-top:28px}
+.mercado .fig1 dd .moeda{font:inherit}
+
+/* Moedas */
+.moeda{display:inline-flex;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.moeda i{font-style:normal;font-size:.78em;font-weight:700;margin-left:1px}
+.mg{color:#f5c542}.ms{color:#c9ced6}.mc{color:#d38a52}
+
+.var{font-variant-numeric:tabular-nums;color:var(--ink2)}
+.var.sobe{color:var(--sobe)}.var.desce{color:var(--desce)}
+
+/* Painel de destaques */
+.caixas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.caixa{background:var(--caixa);border:1px solid var(--bronze);padding:16px 18px}
+.caixa h3{font:700 12px/1.4 Arial,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:var(--ouro);margin:0 0 10px}
+.caixa ol{list-style:none;margin:0;padding:0}
+.caixa li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--div);font-size:14px}
+.caixa li:last-child{border-bottom:0}
+.caixa .dir{text-align:right;white-space:nowrap;color:var(--ink2)}
+.caixa .dir b{color:var(--ink);font-weight:600}
+.caixa .dir small{display:block;font-size:11.5px}
+.caixa p.vazio{font-size:14px;margin:4px 0}
+
+a.item{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}
+a.item:hover .nome-item{text-decoration:underline}
+a.item small{display:block;color:var(--ink2);font-size:12px;font-weight:400;line-height:1.3}
+.ico-item{flex:none;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 1px 3px rgba(0,0,0,.5);background:#000}
+
+/* Filtros */
+.filtros{margin-bottom:12px;padding:14px 0;justify-content:flex-start}
+.filtros label{display:flex;align-items:center;gap:8px}
+.filtros input[type="search"]{font:500 15px var(--sans);min-height:44px;padding:0 12px;width:min(320px,70vw);border-radius:3px;border:1px solid #ab7833;background:var(--caixa2);color:var(--ink)}
+.filtros input[type="search"]:focus-visible{outline:2px solid var(--logo);outline-offset:2px}
+.filtros .marcar{font-weight:400;color:var(--ink2)}
+.filtros input[type="checkbox"]{width:18px;height:18px;accent-color:var(--ouro)}
+.rapidos{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 14px}
+.rapidos a{color:var(--ink2);text-decoration:none;font:600 14px var(--sans);padding:6px 0;border-bottom:2px solid transparent}
+.rapidos a:hover{color:var(--ink)}
+.rapidos a[aria-current]{color:var(--logo);border-bottom-color:var(--ouro)}
+.contagem{color:var(--ink2);font-size:13px;margin:0 0 8px}
+
+/* Tabela de itens */
+table.itens td:first-child{min-width:260px}
+table.itens td{padding:8px 10px}
+th a.ord{color:inherit;text-decoration:none}
+th a.ord:hover,th a.ord.ativo{color:var(--logo)}
+.leiloes{display:block;font-size:11.5px;color:var(--ink2);line-height:1.2}
+svg.mini{display:block;margin-left:auto}
+tbody tr:hover td{background:rgba(255,225,163,.03)}
+tr.atual td{background:rgba(237,188,104,.08)}
+td .vazio,td.vazio{color:var(--ink2)}
+.paginas{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;color:var(--ink2);font-size:14px}
+
+/* Página do item */
+.item-topo{display:flex;align-items:center;gap:18px;margin:6px 0 8px}
+.item-topo .ico-item{width:64px;height:64px;border-radius:5px;box-shadow:0 0 0 2px rgba(0,0,0,.8),0 0 0 3px var(--bronze)}
+.item-topo h1{margin:0 0 4px;letter-spacing:-1px}
+.item-topo .nome-item{font-weight:400}
+.grafico{background:var(--caixa);border:1px solid var(--bronze);padding:8px 16px 16px}
+.grafico .abas{border-bottom:1px solid var(--div);margin-bottom:10px}
+.grafico .abas button:disabled{opacity:.4;cursor:default}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);min-height:24px;margin-bottom:6px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.legenda .foco{color:var(--ink);margin-left:auto}
+svg.graf{display:block;width:100%;height:auto;touch-action:pan-y}
+svg.graf .eixo{font:11px var(--sans);fill:var(--ink2)}
+.grafico-vazio{padding:40px 0;text-align:center}
+
+.perfil{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;background:var(--caixa);border:1px solid var(--bronze);padding:14px 12px 10px}
+.perfil .hora{display:grid;grid-template-rows:90px auto auto;align-items:end;text-align:center}
+.perfil .barra-v{display:block;height:var(--h);min-height:2px;background:var(--bronze);border-radius:2px 2px 0 0}
+.perfil .pp{font-size:11px;color:var(--ink2);margin-top:4px;font-variant-numeric:tabular-nums}
+.perfil .pp.sobe{color:var(--sobe)}.perfil .pp.desce{color:var(--desce)}
+.perfil .hh{font-size:11px;color:var(--ouro)}
+@media(max-width:800px){.perfil{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:14px}}
+
+.duas{display:grid;grid-template-columns:3fr 2fr;gap:28px;align-items:start}
+@media(max-width:900px){.duas{grid-template-columns:1fr}}
+.venda p{margin:0 0 10px;font-size:15px}
+.venda ul{list-style:none;margin:0 0 12px;padding:0}
+.venda li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--div)}
+.venda li b{font-weight:600}
+
+.rodape-mercado{border-top:1px solid var(--div);margin-top:56px;padding-top:22px}
+.rodape-mercado p{margin:0 0 8px;max-width:900px}

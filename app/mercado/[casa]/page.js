@@ -154,7 +154,7 @@ export default async function PaginaMercado({ params, searchParams }) {
               <Caixa titulo="Mais ouro negociado em 24 h" itens={painel[0]} link={linkItem} vazio="Aparece depois das primeiras horas de vendas medidas."
                 valor={(i) => <span className="dir"><span className="qtd">{num(i.sold_24h)} {i.sold_24h === 1 ? "vendido" : "vendidos"}</span> <b><Moeda c={i.gold_24h} semCobre/></b></span>}/>
               <Caixa titulo="Melhores fabricações" itens={painel[1]} link={linkItem} vazio="Nenhuma receita com lucro entre os itens vendidos nas últimas 24 h."
-                valor={(i) => <span className="dir" title={`Vende por ${Math.floor(i.sell / 10000)}g, reagentes custam ${Math.floor(i.cost / 10000)}g`}><span className="qtd">{i.profession}</span> <b className="lucro"><Moeda c={i.profit} semCobre/></b></span>}/>
+                valor={(i) => <span className="dir" title={`Vende por ${Math.floor(i.sell / 10000)}g, reagentes custam ${Math.floor(i.cost / 10000)}g`}><span className="qtd"><span className="n-en" lang="en">{i.profession_en}</span><span className="n-pt">{i.profession}</span></span> <b className="lucro"><Moeda c={i.profit} semCobre/></b></span>}/>
               <Caixa titulo="Maiores altas em 24 h" itens={painel[2]} link={linkItem} vazio="Aparece depois de um dia de coleta."
                 valor={(i) => <span className="dir"><Variacao v={i.chg_24h} casas={0}/></span>}/>
               <Caixa titulo="Maiores quedas em 24 h" itens={painel[3]} link={linkItem} vazio="Aparece depois de um dia de coleta."

@@ -125,7 +125,7 @@ export default async function PaginaMercado({ params, searchParams }) {
         <dl className="faixa">
           <div className="fig1"><dt>Anúncios</dt><dd>{num(info?.auctions)}</dd><small>leilões na casa agora</small></div>
           <div className="fig1"><dt>Unidades à venda</dt><dd>{num(info?.units)}</dd><small>somando todos os itens</small></div>
-          <div className="fig1"><dt>Ouro na última hora</dt><dd>{info?.traded_1h != null ? ouroCurto(info.traded_1h) : "medindo…"}</dd>
+          <div className="fig1"><dt>Ouro na última hora</dt><dd>{info?.traded_1h != null ? <Moeda c={info.traded_1h} semCobre/> : "medindo…"}</dd>
             <small>{info?.sold_1h != null ? `${num(info.sold_1h)} unidades vendidas (estimativa)` : "precisa de dois retratos seguidos"}</small></div>
           <div className="fig1"><dt>Itens diferentes</dt><dd>{num(info?.items)}</dd><small>com pelo menos um anúncio</small></div>
         </dl>

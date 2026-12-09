@@ -54,6 +54,15 @@ async function main() {
       crafted_item_id: item, crafted_qty: qtd, reagents, updated_at: new Date().toISOString() };
   })).filter(Boolean);
   log(`receitas lidas: ${linhas.length} de ${ids.length}; com item feito: ${linhas.filter((l) => l.crafted_item_id).length}`);
+  if (DRY && exemplo) {
+    const limpo = JSON.parse(JSON.stringify(exemplo, (k, v) => (v && typeof v === "object" && v.en_US ? v.en_US : k === "_links" || k === "key" ? undefined : v)));
+    log("receita completa:", JSON.stringify(limpo));
+    const prof = await get(`/data/wow/profession/${idx.professions[0].id}`, tok);
+    log("profissão completa:", JSON.stringify(prof, (k, v) => (v && typeof v === "object" && v.en_US ? v.en_US : k === "_links" || k === "key" ? undefined : v)).slice(0, 1500));
+    const t = prof?.skill_tiers?.[0];
+    const tier = t && await get(`/data/wow/profession/${idx.professions[0].id}/skill-tier/${t.id}`, tok);
+    log("nível completo (início):", JSON.stringify(tier, (k, v) => (v && typeof v === "object" && v.en_US ? v.en_US : k === "_links" || k === "key" ? undefined : v)).slice(0, 1500));
+  }
   if (exemplo) log("exemplo:", JSON.stringify({ name: loc(exemplo.name, "en_US"), crafted_item: exemplo.crafted_item, crafted_quantity: exemplo.crafted_quantity, reagents: exemplo.reagents?.slice(0, 3) }));
   if (DRY) return;
   await upsert("recipes", linhas, "recipe_id", 500);

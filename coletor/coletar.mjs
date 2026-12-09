@@ -44,8 +44,8 @@ const JUMP = 1.5, LEVELS = 15;
 const HOUR = 3600e3, DAY = 86400e3;
 const TL = { SHORT: 0, MEDIUM: 1, LONG: 2, VERY_LONG: 3 };
 
-const API = `https://${REGION}.api.blizzard.com`;
-const DYN = `dynamic-forever-${REGION}`, STATIC = `static-forever-${REGION}`;
+export const API = `https://${REGION}.api.blizzard.com`;
+export const DYN = `dynamic-forever-${REGION}`, STATIC = `static-forever-${REGION}`;
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -54,7 +54,7 @@ const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
 // Blizzard
 // ---------------------------------------------------------------------------
 
-async function token() {
+export async function token() {
   const id = env.BLIZZARD_CLIENT_ID, secret = env.BLIZZARD_CLIENT_SECRET;
   if (!id || !secret) throw new Error("Faltam BLIZZARD_CLIENT_ID e BLIZZARD_CLIENT_SECRET.");
   const r = await fetch("https://oauth.battle.net/token", {
@@ -67,7 +67,7 @@ async function token() {
   return (await r.json()).access_token;
 }
 
-async function blizzard(path, tok, { ns = DYN, since, locale = "en_US" } = {}) {
+export async function blizzard(path, tok, { ns = DYN, since, locale = "en_US" } = {}) {
   const url = `${API}${path}?namespace=${ns}${locale ? `&locale=${locale}` : ""}`;
   const headers = { Authorization: `Bearer ${tok}` };
   if (since) headers["If-Modified-Since"] = since;
@@ -215,7 +215,7 @@ async function saveState(house, s) {
 // Supabase (REST)
 // ---------------------------------------------------------------------------
 
-function sb(path, { method = "GET", body, prefer, range } = {}) {
+export function sb(path, { method = "GET", body, prefer, range } = {}) {
   const url = `${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${path}`;
   const key = env.SUPABASE_SERVICE_KEY;
   const headers = { apikey: key, "Content-Type": "application/json" };
@@ -228,14 +228,14 @@ function sb(path, { method = "GET", body, prefer, range } = {}) {
   });
 }
 
-async function upsert(table, rows, conflict, size = 1000) {
+export async function upsert(table, rows, conflict, size = 1000) {
   for (let i = 0; i < rows.length; i += size) {
     await sb(`${table}?on_conflict=${conflict}`, { method: "POST", body: rows.slice(i, i + size),
       prefer: "resolution=merge-duplicates,return=minimal" });
   }
 }
 
-async function selectAll(path) {
+export async function selectAll(path) {
   const out = [];
   for (let from = 0; ; from += 1000) {
     const page = await sb(path, { range: `${from}-${from + 999}` });
@@ -370,7 +370,7 @@ async function itemInfo(id, tok) {
   const it = await blizzard(`/data/wow/item/${id}`, tok, { ns: STATIC, locale: null });
   // item que a API não conhece: marcado (classe -1) para não ser buscado de novo a cada hora
   if (it.error === 404) return { item_id: id, name_en: null, name_pt: null, quality: null, class_id: -1, subclass_id: null,
-    class_name: null, item_level: null, req_level: null, sell_price: null, stack: null, icon: null, updated_at: new Date().toISOString() };
+    class_name: null, item_level: null, req_level: null, sell_price: null, purchase_price: null, stack: null, icon: null, updated_at: new Date().toISOString() };
   if (!it.data) return null;
   const j = it.data;
   let icon = null;
@@ -381,7 +381,7 @@ async function itemInfo(id, tok) {
     item_id: id, name_en: loc(j.name, "en_US"), name_pt: loc(j.name, "pt_BR"), quality: j.quality?.type || null,
     class_id: j.item_class?.id ?? null, subclass_id: j.item_subclass?.id ?? null, class_name: loc(j.item_class?.name, "pt_BR"),
     item_level: j.level ?? null, req_level: j.required_level ?? null, sell_price: j.sell_price ?? null,
-    stack: j.max_count ?? null, icon, updated_at: new Date().toISOString(),
+    purchase_price: j.purchase_price ?? 0, stack: j.max_count ?? null, icon, updated_at: new Date().toISOString(),
   };
 }
 

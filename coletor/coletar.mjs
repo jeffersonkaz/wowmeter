@@ -137,10 +137,14 @@ export function readSnapshot(listings) {
 // Vendas entre dois retratos: { sold: Map(item -> unidades), expired: Map, cancelled: unidades }
 // Quem compra leva o mais barato. Então um leilão que sumiu custando mais que o menor preço de agora
 // não foi comprado: foi cancelado (quase sempre para anunciar de novo mais barato) e não conta como venda.
+// O mesmo vale para um leilão que sumiu e voltou idêntico (mesmo item, quantidade e preço) com outro número.
 export function sales(prev, cur, gapMs, curItems) {
   const sold = new Map(), expired = new Map();
   let cancelled = 0;
   const add = (m, k, n) => m.set(k, (m.get(k) || 0) + n);
+  // Leilões novos, por item, quantidade e preço: um leilão que sumiu e reapareceu igual (outro id) foi reanunciado
+  const novos = new Map();
+  for (const [id, [item, qty, , price]] of cur) if (!prev.has(id)) add(novos, `${item}:${qty}:${price}`, 1);
   for (const [id, [item, qty, tl, price]] of prev) {
     const now = cur.get(id);
     if (now) {
@@ -151,7 +155,9 @@ export function sales(prev, cur, gapMs, curItems) {
       add(expired, item, qty);
     } else {
       const min = curItems?.get(item)?.min;
+      const chave = `${item}:${qty}:${price}`;
       if (price && min && price > min) cancelled += qty;
+      else if (novos.get(chave) > 0) { novos.set(chave, novos.get(chave) - 1); cancelled += qty; }
       else add(sold, item, qty);
     }
   }

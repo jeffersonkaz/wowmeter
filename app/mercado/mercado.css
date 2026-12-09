@@ -285,3 +285,4 @@ table.caminho th:nth-child(2){text-align:left}
 .faixa-pericia{font-weight:700;color:var(--ouro);white-space:nowrap}
 .como-aprender{text-align:left!important;white-space:normal!important;color:var(--ink2);font-size:13.5px;min-width:220px}
 .item-receita{color:var(--ink);text-decoration:underline dotted;cursor:help}
+table.caminho th:last-child{text-align:left}

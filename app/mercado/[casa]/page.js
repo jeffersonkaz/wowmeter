@@ -152,7 +152,7 @@ export default async function PaginaMercado({ params, searchParams }) {
             <h2>O que está mexendo no mercado</h2>
             <div className="caixas">
               <Caixa titulo="Mais ouro negociado em 24 h" itens={painel[0]} link={linkItem} vazio="Aparece depois das primeiras horas de vendas medidas."
-                valor={(i) => <span className="dir"><b><Moeda c={i.gold_24h} semCobre/></b></span>}/>
+                valor={(i) => <span className="dir"><span className="qtd">{num(i.sold_24h)} {i.sold_24h === 1 ? "vendido" : "vendidos"}</span> <b><Moeda c={i.gold_24h} semCobre/></b></span>}/>
               <Caixa titulo="Mais vendidos em 24 h" itens={painel[1]} link={linkItem} vazio="Aparece depois das primeiras horas de vendas medidas."
                 valor={(i) => <span className="dir"><b>{num(i.sold_24h)}</b> un.</span>}/>
               <Caixa titulo="Maiores altas em 24 h" itens={painel[2]} link={linkItem} vazio="Aparece depois de um dia de coleta."

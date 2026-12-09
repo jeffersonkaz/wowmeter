@@ -96,7 +96,7 @@ export default async function PaginaMercado({ params, searchParams }) {
   return (
     <main className="mercado">
       <section className="hero hero-mercado">
-        <img className="hero-art" src="/mercado-hero.webp" alt="" width="1920" height="1080"/>
+        <img className="hero-art" src="/goblin-hero.webp" alt="" width="1920" height="1080"/>
         <div className="hero-sombra"/>
         <div className="wrap">
           <p className="trilha"><Link href="/">WoW Meter</Link> › Mercado</p>

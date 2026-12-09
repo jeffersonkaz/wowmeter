@@ -117,7 +117,7 @@ export function readSnapshot(listings) {
     const qty = a.quantity || 1;
     const unit = a.unit_price || (a.buyout ? a.buyout / qty : 0); // só com lance: sem preço
     if (!item) continue;
-    auctions.set(a.id, [item, qty, TL[a.time_left] ?? 2]);
+    auctions.set(a.id, [item, qty, TL[a.time_left] ?? 2, unit ? Math.round(unit) : 0]);
     if (!unit) continue;
     let e = byItem.get(item);
     if (!e) { e = { levels: new Map(), auctions: 0 }; byItem.set(item, e); }
@@ -134,21 +134,28 @@ export function readSnapshot(listings) {
   return { auctions, items };
 }
 
-// Vendas entre dois retratos: { sold: Map(item -> unidades), expired: Map }
-export function sales(prev, cur, gapMs) {
+// Vendas entre dois retratos: { sold: Map(item -> unidades), expired: Map, cancelled: unidades }
+// Quem compra leva o mais barato. Então um leilão que sumiu custando mais que o menor preço de agora
+// não foi comprado: foi cancelado (quase sempre para anunciar de novo mais barato) e não conta como venda.
+export function sales(prev, cur, gapMs, curItems) {
   const sold = new Map(), expired = new Map();
+  let cancelled = 0;
   const add = (m, k, n) => m.set(k, (m.get(k) || 0) + n);
-  for (const [id, [item, qty, tl]] of prev) {
+  for (const [id, [item, qty, tl, price]] of prev) {
     const now = cur.get(id);
     if (now) {
       if (now[1] < qty) add(sold, item, qty - now[1]); // parte de um lote de mercadorias comprada
+    } else if (price === undefined) {
+      continue; // estado antigo, sem preço: não dá para separar venda de cancelamento
     } else if (tl === 0 || (tl === 1 && gapMs > 75 * 60e3)) {
       add(expired, item, qty);
     } else {
-      add(sold, item, qty);
+      const min = curItems?.get(item)?.min;
+      if (price && min && price > min) cancelled += qty;
+      else add(sold, item, qty);
     }
   }
-  return { sold, expired };
+  return { sold, expired, cancelled };
 }
 
 // Passo do índice: média geométrica ponderada das 25 mercadorias com mais ouro anunciado
@@ -179,9 +186,16 @@ async function loadState(house) {
     const raw = gunzipSync(await readFile(join(STATE_DIR, `house-${house}.json.gz`)));
     const s = JSON.parse(raw);
     s.auctions = new Map(s.auctions);
+    if (!(s.v >= 2)) {
+      // versão 1 contava cancelamentos como vendas: zera as vendas guardadas
+      s.hours = [];
+      for (const d of Object.values(s.days || {})) for (const e of Object.values(d)) e[3] = 0;
+      for (const e of Object.values(s.today?.items || {})) e.sold = Array(24).fill(null);
+      s.v = 2;
+    }
     return s;
   } catch {
-    return { t: 0, lm: null, auctions: new Map(), lastMin: {}, lastMQ: {}, hours: [], days: {}, today: null, index: 100 };
+    return { v: 2, t: 0, lm: null, auctions: new Map(), lastMin: {}, lastMQ: {}, hours: [], days: {}, today: null, index: 100 };
   }
 }
 
@@ -254,7 +268,7 @@ async function collect(house, tok) {
   // vendas desde o retrato anterior (só com retratos de 20 min a 3 h de distância)
   const gap = t - s.t;
   const measured = s.auctions.size > 0 && gap >= 20 * 60e3 && gap <= 3 * HOUR;
-  const { sold, expired } = measured ? sales(s.auctions, snap.auctions, gap) : { sold: new Map(), expired: new Map() };
+  const { sold, expired, cancelled } = measured ? sales(s.auctions, snap.auctions, gap, snap.items) : { sold: new Map(), expired: new Map(), cancelled: 0 };
   s.hours = (s.hours || []).filter((h) => h.t > t - 24 * HOUR + 5 * 60e3);
   if (measured) s.hours.push({ t, sold: Object.fromEntries(sold), expired: Object.fromEntries(expired) });
   const sold24 = new Map(), exp24 = new Map();
@@ -323,7 +337,7 @@ async function collect(house, tok) {
   s.lastMin = Object.fromEntries([...snap.items].map(([id, r]) => [id, r.min]));
   s.lastMQ = Object.fromEntries([...snap.items].map(([id, r]) => [id, [r.mkt, r.qty]]));
 
-  log(`casa ${house}: ${snap.auctions.size} leilões, ${snap.items.size} itens, ${measured ? `${sold1h} vendidos na hora` : "vendas ainda não medidas"}, índice ${s.index.toFixed(1)}`);
+  log(`casa ${house}: ${snap.auctions.size} leilões, ${snap.items.size} itens, ${measured ? `${sold1h} vendidos e ${cancelled} cancelados na hora` : "vendas ainda não medidas"}, índice ${s.index.toFixed(1)}`);
   if (!DRY) {
     await upsert("ah_latest", rows, "house_id,item_id", 500);
     await sb(`ah_latest?house_id=eq.${house}&t=lt.${encodeURIComponent(iso)}`, { method: "DELETE", prefer: "return=minimal" });

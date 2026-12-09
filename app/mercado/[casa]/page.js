@@ -50,7 +50,7 @@ export default async function PaginaMercado({ params, searchParams }) {
   const ordenacao = `${col}.${dir}.nullslast${col === "gold_24h" ? ",qty.desc" : ""},item_id.asc`;
 
   const base = `ah_market?house_id=eq.${casa.id}`;
-  const destaque = (extra, ord) => consulta(`${base}&select=${CURTAS}&${extra}&order=${ord}&limit=6`).then((r) => r.dados).catch(() => []);
+  const destaque = (extra, ord) => consulta(`${base}&select=${CURTAS}&${extra}&order=${ord}&limit=5`).then((r) => r.dados).catch(() => []);
   let lista = [], total = 0, info = null, painel = null, erro = null;
   try {
     const pedidos = [

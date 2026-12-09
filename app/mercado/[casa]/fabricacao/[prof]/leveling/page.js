@@ -9,7 +9,8 @@ import GuiaLeveling from "@/components/mercado/GuiaLeveling";
 export const revalidate = 900;
 
 async function profissoes() {
-  return consulta("professions?select=profession_id,slug,name_en,name_pt,icon,ord&order=ord", { revalidar: 3600 }).then((r) => r.dados).catch(() => []);
+  // Venenos ficou de fora: nem a API da Blizzard nem o Wowhead têm as receitas do Forever
+  return consulta("professions?select=profession_id,slug,name_en,name_pt,icon,ord&order=ord&profession_id=neq.40", { revalidar: 3600 }).then((r) => r.dados).catch(() => []);
 }
 
 export async function generateMetadata({ params }) {
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }) {
 }
 
 // O que vai para o navegador: só o que o cálculo e a tabela usam
-const enxuto = (r) => ({ id: r.id, item: r.item, en: r.en, pt: r.pt, q: r.q, ic: r.ic, cls: r.cls, mat: r.mat, cores: r.cores,
+const enxuto = (r) => ({ id: r.id, nome: r.nome, item: r.item, en: r.en, pt: r.pt, q: r.q, ic: r.ic, cls: r.cls, mat: r.mat, cores: r.cores,
   fonte: r.fonte, treino: r.treino, aprende: r.aprende, ritem: r.ritem, ritemAH: r.ritemAH, ritemVend: r.ritemVend, ritemEn: r.ritemEn, ritemPt: r.ritemPt });
 
 export default async function Leveling({ params }) {
@@ -63,7 +64,8 @@ export default async function Leveling({ params }) {
           <p>Para cada ponto de perícia o cálculo olha todas as receitas que você já pode aprender e escolhe a sequência que sai mais
             barata no total, contando os materiais pelo preço de agora na casa e, uma vez, o custo de aprender cada receita: o preço do
             treinador ou o item de receita comprado no vendedor ou na casa de leilões. Receitas que só caem de monstros ou vêm de
-            missões entram apenas se o item de receita estiver à venda na casa.</p>
+            missões entram apenas se o item de receita estiver à venda na casa. Receitas com tempo de recarga, como as transmutações e o
+            Tecido Lunar, ficam de fora do caminho.</p>
           <p>Não entram: o custo de subir de nível no treinador (Aprendiz, Artesão, Especialista, Artífice), o valor de revender o que
             você fabricar e receitas de reputação. As cores e as origens das receitas vêm do Wowhead (WoW Forever).</p>
         </details>

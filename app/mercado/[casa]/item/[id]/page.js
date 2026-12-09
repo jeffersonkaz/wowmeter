@@ -80,7 +80,7 @@ export default async function PaginaItem({ params }) {
         <div className="wrap">
           <p className="trilha"><Link href="/">WoW Meter</Link> › <Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › Item</p>
           <div className="item-topo">
-            <IconeItem item={it} tam={56}/>
+            <span data-item={id}><IconeItem item={it} tam={56}/></span>
             <div>
               <h1><NomeItem item={it} id={id}/></h1>
               <p className="sub">

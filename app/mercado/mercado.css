@@ -122,3 +122,12 @@ svg.graf .eixo{font:11px var(--sans);fill:var(--ink2)}
 
 .rodape-mercado{border-top:1px solid var(--div);margin-top:56px;padding-top:22px}
 .rodape-mercado p{margin:0 0 8px;max-width:900px}
+
+/* Tooltip do item (Wowhead) */
+#tip .moneygold,#tip .moneysilver,#tip .moneycopper{padding-right:12px;background:no-repeat right center/10px}
+#tip .moneygold::after{content:"g";color:#f5c542;margin-left:1px}
+#tip .moneysilver::after{content:"s";color:#c9ced6;margin-left:1px}
+#tip .moneycopper::after{content:"c";color:#d38a52;margin-left:1px}
+#tip .moneygold,#tip .moneysilver,#tip .moneycopper{padding-right:4px}
+#tip .q6{color:#e6cc80}#tip .q7{color:#00ccff}
+#tip .indent{padding-left:8px}

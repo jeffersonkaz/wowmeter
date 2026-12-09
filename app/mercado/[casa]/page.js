@@ -196,7 +196,7 @@ export default async function PaginaMercado({ params, searchParams }) {
                 {lista.map((i) => (
                   <tr key={i.item_id}>
                     <td>
-                      <Link className="item" href={linkItem(i.item_id)}>
+                      <Link className="item" href={linkItem(i.item_id)} data-item={i.item_id}>
                         <IconeItem item={i}/>
                         <span><NomeItem item={i} id={i.item_id}/><small>{i.class_name || ""}</small></span>
                       </Link>
@@ -237,7 +237,7 @@ function Caixa({ titulo, itens, valor, link, vazio }) {
         <ol>
           {itens.map((i) => (
             <li key={i.item_id}>
-              <Link className="item" href={link(i.item_id)}><IconeItem item={i} tam={28}/><NomeItem item={i} id={i.item_id}/></Link>
+              <Link className="item" href={link(i.item_id)} data-item={i.item_id}><IconeItem item={i} tam={28}/><NomeItem item={i} id={i.item_id}/></Link>
               {valor(i)}
             </li>
           ))}

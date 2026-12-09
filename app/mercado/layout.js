@@ -1,4 +1,5 @@
 import SeletorNomes from "@/components/mercado/SeletorNomes";
+import TooltipItem from "@/components/mercado/TooltipItem";
 import "./mercado.css";
 
 // Aplica a escolha de idioma dos nomes antes de a página aparecer (o nome "wm-nomes" está também no SeletorNomes)
@@ -15,6 +16,7 @@ export default function LayoutMercado({ children }) {
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }}/>
       <div className="barra-nomes wrap"><SeletorNomes/></div>
       {children}
+      <TooltipItem/>
       <footer className="wrap rodape-mercado">
         <p>Auction data from Blizzard Entertainment&apos;s Game Data API. Not affiliated with or endorsed by Blizzard Entertainment.</p>
         <p>Preços das casas de leilões dos EUA do WoW Forever, lidos de hora em hora. Vendas são estimadas: um leilão que some antes de expirar conta como vendido (ou foi cancelado), então os números de venda são um teto.</p>

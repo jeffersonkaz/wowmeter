@@ -5,8 +5,9 @@ import { lerMagia, ICONES } from "@/lib/wowhead";
 
 // Recria o HTML do tooltip do Wowhead só com tags e classes permitidas (nada de scripts, links ou atributos)
 const TAGS_OK = new Set(["TABLE", "TBODY", "TR", "TD", "TH", "B", "DIV", "SPAN", "BR", "SMALL"]);
-const CLASSES_OK = new Set(["q", "q0", "q1", "q2", "q3", "q4", "q5", "whtt-name", "wowhead-tooltip-requirements"]);
-function copiaSegura(origem, destino) {
+const CLASSES_OK = new Set(["q", "q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "whtt-name", "wowhead-tooltip-requirements",
+  "moneygold", "moneysilver", "moneycopper", "whtt-sellprice", "indent"]);
+export function copiaSegura(origem, destino) {
   for (const n of origem.childNodes) {
     if (n.nodeType === 3) { destino.appendChild(document.createTextNode(n.textContent)); continue; }
     if (n.nodeType !== 1) continue;

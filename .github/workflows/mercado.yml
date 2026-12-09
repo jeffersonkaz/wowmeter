@@ -2,15 +2,23 @@
 # Segredos em Settings → Secrets and variables → Actions:
 #   BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY
 # O estado entre coletas (leilões do retrato anterior, vendas de 24 h, resumos dos dias) fica no cache do Actions.
+#
+# Como o agendamento (cron) do GitHub atrasa ou pula horas, cada coleta já deixa a próxima na fila:
+# ela espera até os 25 minutos da hora seguinte (a Blizzard publica o retrato por volta dos :23) e coleta.
+# O cron fica como reserva, caso a corrente pare. Para parar tudo: Actions → Mercado do AH → Disable workflow.
 name: Mercado do AH
 
 on:
   schedule:
-    - cron: "17 * * * *"   # toda hora, aos 17 minutos (o GitHub pode atrasar alguns minutos)
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
         description: "Só testar (não grava no Supabase nem no estado)"
+        type: boolean
+        default: false
+      esperar:
+        description: "Esperar até os :25 da próxima hora antes de coletar"
         type: boolean
         default: false
 
@@ -18,11 +26,23 @@ concurrency:
   group: mercado
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     steps:
+      - name: Esperar o próximo retrato da Blizzard
+        if: ${{ inputs.esperar }}
+        run: |
+          agora=$(date -u +%s)
+          alvo=$(( (agora / 3600) * 3600 + 25 * 60 ))
+          [ "$alvo" -le "$agora" ] && alvo=$(( alvo + 3600 ))
+          echo "Esperando até $(date -u -d @$alvo +%H:%M) UTC"
+          sleep $(( alvo - agora ))
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -47,3 +67,16 @@ jobs:
         with:
           path: state
           key: mercado-state-${{ github.run_id }}
+      - name: Deixar a próxima coleta na fila
+        if: ${{ always() && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fila=$(gh run list -R "$GITHUB_REPOSITORY" --workflow mercado.yml --json status,databaseId \
+            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.status == \"queued\" or .status == \"in_progress\" or .status == \"pending\" or .status == \"waiting\"))] | length")
+          if [ "$fila" = "0" ]; then
+            gh workflow run mercado.yml -R "$GITHUB_REPOSITORY" -f esperar=true
+            echo "Próxima coleta na fila."
+          else
+            echo "Já existe uma coleta na fila ($fila); não criei outra."
+          fi

@@ -1,15 +1,16 @@
 # WoW Meter · coleta do mercado da casa de leilões (WoW Forever), de hora em hora.
-# Precisa de 4 segredos em Settings → Secrets and variables → Actions:
+# Segredos em Settings → Secrets and variables → Actions:
 #   BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY
+# O estado entre coletas (leilões do retrato anterior, vendas de 24 h, resumos dos dias) fica no cache do Actions.
 name: Mercado do AH
 
 on:
   schedule:
-    - cron: "17 * * * *"   # todo hora, aos 17 minutos (o GitHub pode atrasar alguns minutos)
+    - cron: "17 * * * *"   # toda hora, aos 17 minutos (o GitHub pode atrasar alguns minutos)
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Só testar (não grava no Supabase)"
+        description: "Só testar (não grava no Supabase nem no estado)"
         type: boolean
         default: false
 
@@ -20,19 +21,29 @@ concurrency:
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Recuperar o estado da última coleta
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: mercado-state-${{ github.run_id }}
+          restore-keys: mercado-state-
       - name: Coletar preços
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          HOUSES: "114,117"
-          FETCH_NAMES: "1"
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
-        run: node coletor/coletar.mjs
+        run: node --max-old-space-size=6144 coletor/coletar.mjs
+      - name: Guardar o estado para a próxima coleta
+        if: ${{ always() && !inputs.dry_run }}
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: mercado-state-${{ github.run_id }}

@@ -1,37 +1,54 @@
 #!/usr/bin/env node
 // WoW Meter · coletor do mercado da casa de leilões (WoW Forever)
 //
-// Uma vez por hora (GitHub Actions), pega o retrato de cada casa de leilões na API oficial da
-// Blizzard (Game Data API), resume por item (preço de mercado, mais barato, quantidade) e grava
-// no Supabase. Sem dependências: Node 20+ (fetch nativo).
+// De hora em hora (GitHub Actions) lê o retrato de todas as casas de leilões dos EUA na API oficial
+// da Blizzard (Game Data API), resume por item e grava no Supabase. Sem dependências: Node 20+.
+//
+// O que sai daqui, por casa e item:
+//   preço de mercado (média das 15% unidades mais baratas, parando num salto de 1,5x), mais barato,
+//   unidades e leilões anunciados, os 15 níveis de preço mais baratos;
+//   vendas estimadas: um leilão que sumiu entre dois retratos ainda com tempo sobrando foi comprado
+//   (ou cancelado: é sempre um teto); o que sumiu com menos de 30 min (ou de 2 h, se os retratos
+//   estão mais de 75 min distantes) expirou;
+//   variação de 1 h, 24 h e 7 dias, preço de costume (mediana de 7 dias), mínimo e máximo de 7 dias.
+// Casas principais (Normal: Horda, Aliança, Neutra) guardam também o histórico por hora (14 dias) e por dia (30 dias).
+//
+// O estado entre execuções (os leilões do retrato anterior, as vendas das últimas 24 h, os resumos
+// dos últimos dias) fica em STATE_DIR, que o workflow guarda no cache do GitHub Actions.
 //
 // Variáveis de ambiente
-//   BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET   cliente gratuito de https://develop.battle.net/access/clients
-//   SUPABASE_URL, SUPABASE_SERVICE_KEY           projeto Supabase (chave service_role: só no GitHub Secrets!)
-//   REGION        us (padrão)            RULESET  2 = Normal (padrão)
-//   HOUSES        114,117 (padrão: Horda e Neutra do Normal US)
-//   DRY_RUN=1     não grava nada, só mostra o resumo (precisa só das chaves da Blizzard)
-//   INPUT_JSON    caminho de um JSON de leilões salvo, para testar sem chamar a Blizzard
-//   FETCH_NAMES=1 tenta buscar nomes de itens novos (até 600 por execução)
+//   BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET   cliente de https://develop.battle.net/access/clients
+//   SUPABASE_URL, SUPABASE_SERVICE_KEY           projeto Supabase (chave secreta: só nos GitHub Secrets)
+//   HOUSES        casas (padrão: as 12 dos EUA)        STATE_DIR  pasta do estado (padrão ./state)
+//   DRY_RUN=1     não grava no Supabase, só mostra o resumo
+//   INPUT_DIR     pasta com <casa>.json salvos, para testar sem chamar a Blizzard
+//   ITEM_BUDGET   quantos itens novos buscar dados por execução (padrão 800)
 //
 // Regras da API da Blizzard seguidas aqui: nada guardado por mais de 30 dias; uso gratuito; crédito
 // "Auction data from Blizzard Entertainment's Game Data API" onde os preços aparecerem.
 
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { join } from "node:path";
 
 const env = process.env;
-const REGION = env.REGION || "us";
-const RULESET = Number(env.RULESET || 2);
-const HOUSES = (env.HOUSES || "114,117").split(",").map((s) => Number(s.trim())).filter(Boolean);
+const REGION = "us";
+const RULESET_OF = { 110: 1, 113: 1, 116: 1, 111: 2, 114: 2, 117: 2, 119: 3, 120: 3, 121: 3, 123: 15, 124: 15, 125: 15 };
+const MAIN = new Set([111, 114, 117]);
+const HOUSES = (env.HOUSES || Object.keys(RULESET_OF).join(",")).split(",").map((s) => Number(s.trim())).filter((h) => RULESET_OF[h]);
 const DRY = env.DRY_RUN === "1";
-const KEEP_DAYS = 30;
-const SLOT_MS = 6 * 3600 * 1000;
-const JUMP = 1.5;
+const STATE_DIR = env.STATE_DIR || "state";
+const ITEM_BUDGET = Number(env.ITEM_BUDGET || 800);
+const KEEP_HOURLY_DAYS = 14, KEEP_DAILY_DAYS = 30, KEEP_INDEX_DAYS = 30;
+const JUMP = 1.5, LEVELS = 15;
+const HOUR = 3600e3, DAY = 86400e3;
+const TL = { SHORT: 0, MEDIUM: 1, LONG: 2, VERY_LONG: 3 };
 
 const API = `https://${REGION}.api.blizzard.com`;
-const NAMESPACE = `dynamic-forever-${REGION}`;
+const DYN = `dynamic-forever-${REGION}`, STATIC = `static-forever-${REGION}`;
 
-function log(...a) { console.log(new Date().toISOString().slice(11, 19), ...a); }
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 // ---------------------------------------------------------------------------
 // Blizzard
@@ -50,22 +67,20 @@ async function token() {
   return (await r.json()).access_token;
 }
 
-async function blizzard(path, tok, since) {
-  const url = `${API}${path}?namespace=${NAMESPACE}&locale=en_US`;
+async function blizzard(path, tok, { ns = DYN, since, locale = "en_US" } = {}) {
+  const url = `${API}${path}?namespace=${ns}${locale ? `&locale=${locale}` : ""}`;
   const headers = { Authorization: `Bearer ${tok}` };
   if (since) headers["If-Modified-Since"] = since;
   const r = await fetch(url, { headers });
   if (r.status === 304) return { notModified: true };
-  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  if (!r.ok) return { error: r.status };
   return { data: await r.json(), lastModified: r.headers.get("last-modified") };
 }
 
 // ---------------------------------------------------------------------------
-// Resumo por item
+// Cálculos
 // ---------------------------------------------------------------------------
 
-// Preço de mercado: média das 15% unidades mais baratas, parando num salto de 1,5x
-// (uma parede de anúncios caros não puxa o preço). levels: [[preço, qtd], ...] ordenado.
 export function marketPrice(levels, total) {
   const want = Math.max(1, Math.ceil(total * 0.15));
   let got = 0, sum = 0;
@@ -79,49 +94,94 @@ export function marketPrice(levels, total) {
   return got ? Math.round(sum / got) : 0;
 }
 
-export function summarize(listings) {
+const median = (a) => {
+  const v = a.filter((x) => x > 0).sort((x, y) => x - y);
+  if (!v.length) return null;
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
+};
+
+// Os anúncios de um retrato: por leilão (para as vendas) e por item (níveis de preço)
+export function readSnapshot(listings) {
+  const auctions = new Map();
   const byItem = new Map();
-  let auctions = 0;
   for (const a of listings || []) {
-    const id = typeof a.item === "object" ? a.item?.id : a.item;
+    const item = typeof a.item === "object" ? a.item?.id : a.item;
     const qty = a.quantity || 1;
-    const unit = a.unit_price || (a.buyout ? a.buyout / qty : 0); // leilão só com lance não tem preço
-    if (!id || !unit) continue;
-    auctions++;
-    let e = byItem.get(id);
-    if (!e) { e = new Map(); byItem.set(id, e); }
+    const unit = a.unit_price || (a.buyout ? a.buyout / qty : 0); // só com lance: sem preço
+    if (!item) continue;
+    auctions.set(a.id, [item, qty, TL[a.time_left] ?? 2]);
+    if (!unit) continue;
+    let e = byItem.get(item);
+    if (!e) { e = { levels: new Map(), auctions: 0 }; byItem.set(item, e); }
     const p = Math.round(unit);
-    e.set(p, (e.get(p) || 0) + qty);
+    e.levels.set(p, (e.levels.get(p) || 0) + qty);
+    e.auctions++;
   }
-  const out = [];
-  for (const [id, levelsMap] of byItem) {
-    const levels = [...levelsMap.entries()].sort((a, b) => a[0] - b[0]);
+  const items = new Map();
+  for (const [id, e] of byItem) {
+    const levels = [...e.levels.entries()].sort((x, y) => x[0] - y[0]);
     const qty = levels.reduce((s, l) => s + l[1], 0);
-    out.push({ item_id: id, mkt: marketPrice(levels, qty), min_price: levels[0][0], qty });
+    items.set(id, { mkt: marketPrice(levels, qty), min: levels[0][0], qty, auctions: e.auctions, levels: levels.slice(0, LEVELS) });
   }
-  return { items: out, auctions };
+  return { auctions, items };
 }
 
-// Passo do índice: média geométrica ponderada (ouro anunciado, no máximo 10% cada) das 25 mercadorias
-// com mais ouro anunciado, com 20+ anunciadas agora e antes; cada variação entre -20% e +25%.
-export function indexStep(now, before) {
-  const prev = new Map(before.map((r) => [r.item_id, r]));
-  const c = [];
-  for (const r of now) {
-    const p = prev.get(r.item_id);
-    if (p && r.qty >= 20 && p.qty >= 20 && p.mkt > 0 && r.mkt > 0) c.push({ w: r.mkt * r.qty, ratio: r.mkt / p.mkt });
+// Vendas entre dois retratos: { sold: Map(item -> unidades), expired: Map }
+export function sales(prev, cur, gapMs) {
+  const sold = new Map(), expired = new Map();
+  const add = (m, k, n) => m.set(k, (m.get(k) || 0) + n);
+  for (const [id, [item, qty, tl]] of prev) {
+    const now = cur.get(id);
+    if (now) {
+      if (now[1] < qty) add(sold, item, qty - now[1]); // parte de um lote de mercadorias comprada
+    } else if (tl === 0 || (tl === 1 && gapMs > 75 * 60e3)) {
+      add(expired, item, qty);
+    } else {
+      add(sold, item, qty);
+    }
   }
-  if (c.length < 5) return null;
+  return { sold, expired };
+}
+
+// Passo do índice: média geométrica ponderada das 25 mercadorias com mais ouro anunciado
+export function indexStep(now, before) {
+  const c = [];
+  for (const [id, r] of now) {
+    const p = before[id];
+    if (p && r.qty >= 20 && p[1] >= 20 && p[0] > 0 && r.mkt > 0) c.push({ w: r.mkt * r.qty, ratio: r.mkt / p[0] });
+  }
+  if (c.length < 5) return 1;
   c.sort((a, b) => b.w - a.w);
   const top = c.slice(0, 25);
   const total = top.reduce((s, x) => s + x.w, 0);
   let sw = 0, sl = 0;
   for (const x of top) {
     const w = Math.min(x.w, total * 0.1);
-    const r = Math.max(0.8, Math.min(1.25, x.ratio));
-    sw += w; sl += w * Math.log(r);
+    sw += w; sl += w * Math.log(Math.max(0.8, Math.min(1.25, x.ratio)));
   }
   return Math.exp(sl / sw);
+}
+
+// ---------------------------------------------------------------------------
+// Estado entre execuções
+// ---------------------------------------------------------------------------
+
+async function loadState(house) {
+  try {
+    const raw = gunzipSync(await readFile(join(STATE_DIR, `house-${house}.json.gz`)));
+    const s = JSON.parse(raw);
+    s.auctions = new Map(s.auctions);
+    return s;
+  } catch {
+    return { t: 0, lm: null, auctions: new Map(), lastMin: {}, lastMQ: {}, hours: [], days: {}, today: null, index: 100 };
+  }
+}
+
+async function saveState(house, s) {
+  await mkdir(STATE_DIR, { recursive: true });
+  const out = { ...s, auctions: [...s.auctions] };
+  await writeFile(join(STATE_DIR, `house-${house}.json.gz`), gzipSync(JSON.stringify(out)));
 }
 
 // ---------------------------------------------------------------------------
@@ -130,23 +190,32 @@ export function indexStep(now, before) {
 
 function sb(path, { method = "GET", body, prefer, range } = {}) {
   const url = `${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${path}`;
-  // chave nova (sb_secret_...) vai só no apikey; a antiga (service_role, um JWT "eyJ...") também no Authorization
   const key = env.SUPABASE_SERVICE_KEY;
   const headers = { apikey: key, "Content-Type": "application/json" };
   if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
   if (prefer) headers.Prefer = prefer;
   if (range) headers.Range = range;
   return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined }).then(async (r) => {
-    if (!r.ok) throw new Error(`Supabase ${method} ${path.split("?")[0]}: ${r.status} ${await r.text()}`);
+    if (!r.ok) throw new Error(`Supabase ${method} ${path.split("?")[0]}: ${r.status} ${(await r.text()).slice(0, 300)}`);
     return r.status === 204 ? null : r.json().catch(() => null);
   });
 }
 
-async function upsert(table, rows, conflict) {
-  for (let i = 0; i < rows.length; i += 1000) {
-    await sb(`${table}?on_conflict=${conflict}`, { method: "POST", body: rows.slice(i, i + 1000),
+async function upsert(table, rows, conflict, size = 1000) {
+  for (let i = 0; i < rows.length; i += size) {
+    await sb(`${table}?on_conflict=${conflict}`, { method: "POST", body: rows.slice(i, i + size),
       prefer: "resolution=merge-duplicates,return=minimal" });
   }
+}
+
+async function selectAll(path) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await sb(path, { range: `${from}-${from + 999}` });
+    out.push(...(page || []));
+    if (!page || page.length < 1000) break;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -154,103 +223,171 @@ async function upsert(table, rows, conflict) {
 // ---------------------------------------------------------------------------
 
 async function collect(house, tok) {
-  let since = null;
-  if (!DRY) {
-    const rows = await sb(`ah_houses?house_id=eq.${house}&select=last_modified`);
-    since = rows?.[0]?.last_modified || null;
-  }
+  const s = await loadState(house);
   let data, lastModified;
-  if (env.INPUT_JSON) {
-    data = JSON.parse(await readFile(env.INPUT_JSON, "utf8"));
+  if (env.INPUT_DIR) {
+    data = JSON.parse(await readFile(join(env.INPUT_DIR, `${house}.json`), "utf8"));
+    lastModified = data._lastModified || new Date().toUTCString();
   } else {
-    const path = `/data/wow/ruleset/${RULESET}/auctions/${house}`;
-    const res = await blizzard(path, tok, since);
-    if (res.notModified) { log(`casa ${house}: sem mudança desde ${since}`); return; }
+    const path = `/data/wow/ruleset/${RULESET_OF[house]}/auctions/${house}`;
+    const res = await blizzard(path, tok, { since: s.lm });
+    if (res.notModified) { log(`casa ${house}: sem retrato novo desde ${s.lm}`); return null; }
+    if (res.error) throw new Error(`HTTP ${res.error}`);
     data = res.data; lastModified = res.lastModified;
-    // mercadorias podem vir à parte
     if (!Array.isArray(data.commodities)) {
-      try { data.commodities = (await blizzard(path + "/commodities", tok)).data?.auctions || []; } catch { data.commodities = []; }
+      const c = await blizzard(path + "/commodities", tok);
+      data.commodities = c.data?.auctions || [];
     }
   }
-  const listings = [...(data.auctions || []), ...(data.commodities || [])];
-  const { items, auctions } = summarize(listings);
-  const t = lastModified ? new Date(lastModified) : new Date();
-  log(`casa ${house}: ${auctions} anúncios, ${items.length} itens (retrato de ${t.toISOString()})`);
-  if (items.length < 50) { log(`casa ${house}: retrato pequeno demais, ignorado`); return; }
-  if (DRY) {
-    const top = [...items].sort((a, b) => b.mkt * b.qty - a.mkt * a.qty).slice(0, 10);
-    for (const r of top) log(`  item ${r.item_id}: mercado ${r.mkt}c, mais barato ${r.min_price}c, ${r.qty} anunciados`);
-    return;
+  const t = lastModified ? Date.parse(lastModified) : Date.now();
+  if (t <= s.t) { log(`casa ${house}: retrato repetido`); return null; }
+  const snap = readSnapshot([...(data.auctions || []), ...(data.commodities || [])]);
+  if (snap.items.size < 30) { log(`casa ${house}: retrato pequeno demais (${snap.items.size} itens), ignorado`); return null; }
+
+  // vendas desde o retrato anterior (só com retratos de 20 min a 3 h de distância)
+  const gap = t - s.t;
+  const measured = s.auctions.size > 0 && gap >= 20 * 60e3 && gap <= 3 * HOUR;
+  const { sold, expired } = measured ? sales(s.auctions, snap.auctions, gap) : { sold: new Map(), expired: new Map() };
+  s.hours = (s.hours || []).filter((h) => h.t > t - 24 * HOUR + 5 * 60e3);
+  if (measured) s.hours.push({ t, sold: Object.fromEntries(sold), expired: Object.fromEntries(expired) });
+  const sold24 = new Map(), exp24 = new Map();
+  for (const h of s.hours) {
+    for (const [k, n] of Object.entries(h.sold)) sold24.set(+k, (sold24.get(+k) || 0) + n);
+    for (const [k, n] of Object.entries(h.expired)) exp24.set(+k, (exp24.get(+k) || 0) + n);
   }
 
-  const iso = t.toISOString();
-  const slot = new Date(Math.floor(t.getTime() / SLOT_MS) * SLOT_MS).toISOString();
-  const prevSlot = new Date(Math.floor(t.getTime() / SLOT_MS) * SLOT_MS - SLOT_MS).toISOString();
+  // resumo por dia (8 dias): [mínimo, soma do mercado, n, vendidos, máx. anunciado, maior mínimo]
+  const today = dayKey(t);
+  s.days = s.days || {};
+  const D = (s.days[today] = s.days[today] || {});
+  for (const [id, r] of snap.items) {
+    const e = D[id] || (D[id] = [r.min, 0, 0, 0, 0, r.min]);
+    e[0] = Math.min(e[0], r.min); e[1] += r.mkt; e[2]++; e[3] += sold.get(id) || 0; e[4] = Math.max(e[4], r.qty); e[5] = Math.max(e[5], r.min);
+  }
+  for (const k of Object.keys(s.days)) if (k < dayKey(t - 7 * DAY)) delete s.days[k];
+  const dayList = Object.keys(s.days).sort();
+  const yesterday = dayKey(t - DAY), weekAgo = dayKey(t - 7 * DAY);
 
-  await upsert("ah_latest", items.map((r) => ({ house_id: house, ...r, t: iso })), "house_id,item_id");
-  await sb(`ah_latest?house_id=eq.${house}&t=lt.${encodeURIComponent(iso)}`, { method: "DELETE", prefer: "return=minimal" });
-  await upsert("ah_prices_6h", items.map((r) => ({ house_id: house, item_id: r.item_id, slot, mkt: r.mkt, min_price: r.min_price, qty: r.qty })),
-    "house_id,item_id,slot");
+  const iso = new Date(t).toISOString();
+  const rows = [];
+  let traded1h = 0, sold1h = 0, units = 0;
+  for (const [id, r] of snap.items) {
+    const days = dayList.map((d) => s.days[d][id]).filter(Boolean);
+    const avg = (e) => (e && e[2] ? Math.round(e[1] / e[2]) : null);
+    const y = avg(s.days[yesterday]?.[id]), w = avg(s.days[weekAgo]?.[id]);
+    const prevMin = s.lastMin[id];
+    const s1 = sold.get(id) || 0, s24 = sold24.get(id) || 0;
+    units += r.qty;
+    rows.push({
+      house_id: house, item_id: id, mkt: r.mkt, min_price: r.min, qty: r.qty, auctions: r.auctions, t: iso,
+      sold_1h: measured ? s1 : null, sold_24h: s24, expired_24h: exp24.get(id) || 0,
+      chg_1h: prevMin ? r.min / prevMin - 1 : null, chg_24h: y ? r.mkt / y - 1 : null, chg_7d: w ? r.mkt / w - 1 : null,
+      usual: median(days.map(avg)), low_7d: Math.min(...days.map((e) => e[0])), high_7d: Math.max(...days.map((e) => e[5])),
+      spark: dayList.map((d) => avg(s.days[d][id]) || 0), levels: r.levels, gold_24h: s24 * r.mkt,
+    });
+  }
 
-  // índice: esta janela contra a anterior
-  const cand = [...items].sort((a, b) => b.mkt * b.qty - a.mkt * a.qty).slice(0, 80);
-  const before = await sb(`ah_prices_6h?house_id=eq.${house}&slot=eq.${encodeURIComponent(prevSlot)}&item_id=in.(${cand.map((r) => r.item_id).join(",")})&select=item_id,mkt,qty`);
-  const prevIdx = await sb(`ah_index?house_id=eq.${house}&slot=eq.${encodeURIComponent(prevSlot)}&select=level`);
-  const step = before?.length ? indexStep(cand, before) : null;
-  const level = prevIdx?.[0]?.level && step ? prevIdx[0].level * step : (prevIdx?.[0]?.level || 100);
-  await upsert("ah_index", [{ house_id: house, slot, level }], "house_id,slot");
+  // ouro e unidades vendidos na hora, incluindo itens que esgotaram (pelo último preço conhecido)
+  for (const [id, n] of sold) {
+    const price = snap.items.get(id)?.mkt || s.lastMQ?.[id]?.[0] || 0;
+    traded1h += n * price; sold1h += n;
+  }
 
-  // nada com mais de 30 dias (regra da Blizzard)
-  const cutoff = new Date(Date.now() - KEEP_DAYS * 86400 * 1000).toISOString();
-  await sb(`ah_prices_6h?slot=lt.${encodeURIComponent(cutoff)}`, { method: "DELETE", prefer: "return=minimal" });
-  await sb(`ah_index?slot=lt.${encodeURIComponent(cutoff)}`, { method: "DELETE", prefer: "return=minimal" });
+  // histórico por hora de hoje (casas principais)
+  const hourly = [], daily = [];
+  if (MAIN.has(house)) {
+    if (!s.today || s.today.day !== today) s.today = { day: today, items: {} };
+    const h = new Date(t).getUTCHours();
+    for (const [id, r] of snap.items) {
+      const e = s.today.items[id] || (s.today.items[id] = { mkt: Array(24).fill(null), min: Array(24).fill(null), qty: Array(24).fill(null), sold: Array(24).fill(null) });
+      e.mkt[h] = r.mkt; e.min[h] = r.min; e.qty[h] = r.qty; e.sold[h] = measured ? sold.get(id) || 0 : null;
+      hourly.push({ house_id: house, item_id: id, day: today, mkt: e.mkt, min_price: e.min, qty: e.qty, sold: e.sold });
+      const d = D[id];
+      daily.push({ house_id: house, item_id: id, day: today, low: d[0], mkt: Math.round(d[1] / d[2]), sold: d[3], qty_max: d[4] });
+    }
+  }
 
-  await sb(`ah_houses?house_id=eq.${house}`, { method: "PATCH", prefer: "return=minimal",
-    body: { last_modified: lastModified || null, snapshot_at: iso, items: items.length, auctions, updated_at: new Date().toISOString() } });
-  log(`casa ${house}: gravado. Índice ${level.toFixed(1)}`);
-  return items;
+  // índice do mercado
+  const step = indexStep(snap.items, s.lastMQ || {});
+  s.index = (s.index || 100) * step;
+
+  // o próximo retrato compara com este
+  s.t = t; s.lm = lastModified; s.auctions = snap.auctions;
+  s.lastMin = Object.fromEntries([...snap.items].map(([id, r]) => [id, r.min]));
+  s.lastMQ = Object.fromEntries([...snap.items].map(([id, r]) => [id, [r.mkt, r.qty]]));
+
+  log(`casa ${house}: ${snap.auctions.size} leilões, ${snap.items.size} itens, ${measured ? `${sold1h} vendidos na hora` : "vendas ainda não medidas"}, índice ${s.index.toFixed(1)}`);
+  if (!DRY) {
+    await upsert("ah_latest", rows, "house_id,item_id", 500);
+    await sb(`ah_latest?house_id=eq.${house}&t=lt.${encodeURIComponent(iso)}`, { method: "DELETE", prefer: "return=minimal" });
+    if (hourly.length) await upsert("ah_hourly", hourly, "house_id,item_id,day", 500);
+    if (daily.length) await upsert("ah_daily", daily, "house_id,item_id,day");
+    const slot = new Date(Math.floor(t / HOUR) * HOUR).toISOString();
+    await upsert("ah_index", [{ house_id: house, slot, level: s.index }], "house_id,slot");
+    await sb(`ah_houses?house_id=eq.${house}`, { method: "PATCH", prefer: "return=minimal",
+      body: { last_modified: lastModified, snapshot_at: iso, items: snap.items.size, auctions: snap.auctions.size, units,
+        traded_1h: measured ? traded1h : null, sold_1h: measured ? sold1h : null, updated_at: new Date().toISOString() } });
+  }
+  // (num teste, o estado só é gravado se pedido: senão a próxima coleta de verdade acharia que já viu este retrato)
+  if (!DRY || env.SAVE_STATE === "1") await saveState(house, s);
+  return [...snap.items.keys()];
 }
 
-// Nomes de itens novos (opcional). O namespace estático do Forever ainda não é documentado:
-// tenta e, se falhar, deixa os nomes vazios (o site cai para o Wowhead).
-async function fetchNames(ids, tok) {
-  const known = await sb(`items?select=item_id&item_id=in.(${ids.slice(0, 2000).join(",")})`);
-  const have = new Set((known || []).map((r) => r.item_id));
-  const missing = ids.filter((id) => !have.has(id)).slice(0, 600);
+// ---------------------------------------------------------------------------
+// Dados dos itens: nome (inglês e português), classe, qualidade, nível, vendedor, ícone
+// ---------------------------------------------------------------------------
+
+const loc = (v, k) => (v && typeof v === "object" ? v[k] || v.en_US || null : v || null);
+
+async function itemInfo(id, tok) {
+  const it = await blizzard(`/data/wow/item/${id}`, tok, { ns: STATIC, locale: null });
+  if (!it.data) return null;
+  const j = it.data;
+  let icon = null;
+  const m = await blizzard(`/data/wow/media/item/${id}`, tok, { ns: STATIC, locale: null });
+  const url = m.data?.assets?.find((a) => a.key === "icon")?.value;
+  if (url) icon = url.split("/").pop().replace(/\.(jpg|png)$/, "");
+  return {
+    item_id: id, name_en: loc(j.name, "en_US"), name_pt: loc(j.name, "pt_BR"), quality: j.quality?.type || null,
+    class_id: j.item_class?.id ?? null, subclass_id: j.item_subclass?.id ?? null, class_name: loc(j.item_class?.name, "pt_BR"),
+    item_level: j.level ?? null, req_level: j.required_level ?? null, sell_price: j.sell_price ?? null,
+    stack: j.max_count ?? null, icon, updated_at: new Date().toISOString(),
+  };
+}
+
+async function fetchItems(ids, tok) {
+  const known = new Set((await selectAll("items?select=item_id&class_id=not.is.null")).map((r) => r.item_id));
+  const missing = [...ids].filter((id) => !known.has(id)).slice(0, ITEM_BUDGET);
   const rows = [];
-  for (const id of missing) {
-    for (const ns of [`static-forever-${REGION}`, `static-classic1x-${REGION}`]) {
-      try {
-        const r = await fetch(`${API}/data/wow/item/${id}?namespace=${ns}`, { headers: { Authorization: `Bearer ${tok}` } });
-        if (!r.ok) continue;
-        const j = await r.json();
-        rows.push({ item_id: id, name_en: j.name?.en_US || j.name || null, name_pt: j.name?.pt_BR || null, quality: j.quality?.type || null });
-        break;
-      } catch { /* tenta o próximo */ }
-    }
+  for (let i = 0; i < missing.length; i += 8) {
+    const got = await Promise.all(missing.slice(i, i + 8).map((id) => itemInfo(id, tok).catch(() => null)));
+    rows.push(...got.filter(Boolean));
   }
   if (rows.length) await upsert("items", rows, "item_id");
-  log(`nomes: ${rows.length} novos de ${missing.length} tentados`);
+  log(`itens: ${rows.length} com dados novos (${missing.length} tentados, ${known.size} já conhecidos)`);
 }
 
 async function main() {
   if (!DRY && (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)) throw new Error("Faltam SUPABASE_URL e SUPABASE_SERVICE_KEY (ou use DRY_RUN=1).");
-  const tok = env.INPUT_JSON ? null : await token();
+  const tok = env.INPUT_DIR ? null : await token();
   const ids = new Set();
   for (const h of HOUSES) {
     try {
-      const items = await collect(h, tok);
-      for (const r of items || []) ids.add(r.item_id);
+      for (const id of (await collect(h, tok)) || []) ids.add(id);
     } catch (e) {
       log(`casa ${h}: ERRO ${e.message}`);
       process.exitCode = 1;
     }
   }
-  if (env.FETCH_NAMES === "1" && !DRY && tok && ids.size) {
-    try { await fetchNames([...ids], tok); } catch (e) { log(`nomes: ${e.message}`); }
+  if (!DRY) {
+    const now = Date.now();
+    await sb(`ah_hourly?day=lt.${dayKey(now - KEEP_HOURLY_DAYS * DAY)}`, { method: "DELETE", prefer: "return=minimal" });
+    await sb(`ah_daily?day=lt.${dayKey(now - KEEP_DAILY_DAYS * DAY)}`, { method: "DELETE", prefer: "return=minimal" });
+    await sb(`ah_index?slot=lt.${encodeURIComponent(new Date(now - KEEP_INDEX_DAYS * DAY).toISOString())}`, { method: "DELETE", prefer: "return=minimal" });
+    if (tok && ids.size) await fetchItems(ids, tok).catch((e) => log(`itens: ${e.message}`));
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("coletar.mjs")) {
+if (process.argv[1]?.endsWith("coletar.mjs")) {
   main().catch((e) => { console.error(e.message); process.exit(1); });
 }

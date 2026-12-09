@@ -2,8 +2,18 @@
 import { partes, num, pctTxt, icone, QUALIDADE } from "@/lib/mercado";
 
 // 12g 34s 56c, com as cores das moedas do jogo; partes zeradas somem (menos tudo zero: 0c)
-export function Moeda({ c, simples = false }) {
+// semCobre: só ouro e prata, com a prata em 2 dígitos (1.183g 58s), arredondando o cobre
+export function Moeda({ c, simples = false, semCobre = false }) {
   if (c == null) return <span className="moeda vazio">—</span>;
+  if (semCobre && c >= 100) {
+    const { g, s } = partes(Math.round(c / 100) * 100);
+    return (
+      <span className="moeda" title={`${num(g)} ouro, ${s} prata`}>
+        {g > 0 && <span>{num(g)}<i className="mg">g</i></span>}
+        <span>{g > 0 ? String(s).padStart(2, "0") : s}<i className="ms">s</i></span>
+      </span>
+    );
+  }
   const { g, s, c: co } = partes(c);
   const mostrar = simples && g >= 100 ? { g: true } : { g: g > 0, s: s > 0 || (g > 0 && co > 0), c: co > 0 || (!g && !s) };
   return (

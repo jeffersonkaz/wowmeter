@@ -1,5 +1,7 @@
 /* Mercado da casa de leilões — mesmo visual do WoW Meter (madeira escura, pergaminho, dourado) */
 #mercado{--sobe:#7fc77a;--desce:#ef7a5f}
+/* O mercado usa mais da largura da tela que o resto do site, para a tabela caber sem rolagem */
+#mercado .wrap{max-width:calc(1500px + 2 * max(3vw,16px))}
 
 /* Nomes dos itens: inglês (padrão) ou português */
 .n-pt{display:none}
@@ -81,8 +83,10 @@ a.item small{display:block;color:var(--ink2);font-size:12px;font-weight:400;line
 .contagem{color:var(--ink2);font-size:13px;margin:0 0 8px}
 
 /* Tabela de itens */
-table.itens td:first-child{min-width:260px}
-table.itens td{padding:8px 10px}
+table.itens td:first-child{min-width:230px}
+table.itens th,table.itens td{padding:8px 8px}
+table.itens th:first-child,table.itens td:first-child{padding-left:12px}
+table.itens th:last-child,table.itens td:last-child{padding-right:12px}
 th a.ord{color:inherit;text-decoration:none}
 th a.ord:hover,th a.ord.ativo{color:var(--logo)}
 .leiloes{display:block;font-size:11.5px;color:var(--ink2);line-height:1.2}

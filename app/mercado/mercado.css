@@ -139,3 +139,31 @@ svg.graf .eixo{font:11px var(--sans);fill:var(--ink2)}
 #tip .moneygold,#tip .moneysilver,#tip .moneycopper{padding-right:4px}
 #tip .q6{color:#e6cc80}#tip .q7{color:#00ccff}
 #tip .indent{padding-left:8px}
+
+/* Hero do mercado (arte: moedas e seta de alta no balcão do leiloeiro) */
+.hero-mercado{min-height:560px}
+.hero-mercado .hero-art{width:72%;object-position:70% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.hero-mercado .hero-sombra{background:linear-gradient(90deg,rgba(12,9,6,.97) 18%,rgba(15,10,6,.7) 46%,rgba(16,10,7,.05) 78%),linear-gradient(0deg,var(--bg),transparent 40%)}
+.hero-mercado .wrap{padding-top:10px;padding-bottom:40px}
+.hero-mercado h1{font-size:clamp(46px,6vw,84px);margin:0 0 20px}
+.hero-mercado h1 span{display:block;color:var(--ouro)}
+.hero-mercado .intro{max-width:640px}
+.ao-vivo{display:flex;align-items:center;gap:8px}
+.ao-vivo i{width:8px;height:8px;border-radius:50%;background:#7fc77a;box-shadow:0 0 0 3px rgba(127,199,122,.2)}
+.busca-hero{display:flex;max-width:680px;border:1px solid #ab7833;background:rgba(16,11,7,.85);padding:6px;gap:6px;margin-bottom:14px}
+.busca-hero input{flex:1;font:500 16px var(--sans);min-height:48px;padding:0 14px;border:0;background:none;color:var(--ink)}
+.busca-hero input::placeholder{color:#9d8c70}
+.busca-hero input:focus-visible{outline:2px solid var(--logo);outline-offset:0}
+.busca-hero .btn{min-height:48px;text-transform:uppercase;letter-spacing:.8px}
+.vendendo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:18px}
+.vendendo>span{font:700 11px Arial,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink2);margin-right:4px}
+.vendendo a{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--div);background:rgba(26,18,12,.85);text-decoration:none}
+.vendendo a:hover{border-color:#ab7833}
+.vendendo .nome-item{font-size:13px}
+.hero-mercado .casas{margin-top:6px}
+.casas-rotulo{font:700 11px Arial,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink2);margin-right:6px}
+@media(max-width:900px){.hero-mercado .hero-art{width:100%;opacity:.35;-webkit-mask-image:none;mask-image:none}}
+
+/* Cabeça da página do item com a faixa de arte */
+.item-pagina .cabeca{background:url(/mercado-faixa.webp) right center/auto 100% no-repeat,linear-gradient(180deg,#160f0a,var(--bg))}
+@media(max-width:900px){.item-pagina .cabeca{background:linear-gradient(180deg,#160f0a,var(--bg))}}

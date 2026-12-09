@@ -95,15 +95,31 @@ export default async function PaginaMercado({ params, searchParams }) {
 
   return (
     <main className="mercado">
-      <section className="cabeca">
+      <section className="hero hero-mercado">
+        <img className="hero-art" src="/mercado-hero.webp" alt="" width="1920" height="1080"/>
+        <div className="hero-sombra"/>
         <div className="wrap">
           <p className="trilha"><Link href="/">WoW Meter</Link> › Mercado</p>
-          <p className="chamada">Casa de leilões · WoW Forever · EUA</p>
-          <h1>Mercado {casa.faccao === "Neutra" ? "neutro" : `da ${casa.faccao}`}</h1>
-          <p className="sub">
-            {casa.regras} · retrato da Blizzard das {horaBrasilia(info?.snapshot_at)} (horário de Brasília, {haQuanto(info?.snapshot_at, agora)}) · atualiza de hora em hora
+          <p className="chamada ao-vivo"><i aria-hidden="true"/> Preços ao vivo · retrato das {horaBrasilia(info?.snapshot_at)} (Brasília, {haQuanto(info?.snapshot_at, agora)})</p>
+          <h1>Casa de leilões<span>do WoW Forever</span></h1>
+          <p className="intro">
+            Os preços de todas as casas de leilões dos EUA, lidos da Blizzard de hora em hora: menor preço, preço de mercado,
+            quanto vende por dia e se está caro ou barato perto do costume. Escolha a casa, procure o item e veja o histórico.
           </p>
+          <form className="busca-hero" action={`/mercado/${casa.slug}`} method="get" role="search">
+            <input type="search" name="q" defaultValue={q} placeholder={`Procurar entre ${num(info?.items)} itens (inglês ou português)`} maxLength={60} aria-label="Nome do item"/>
+            <button className="btn" type="submit">Ver preço</button>
+          </form>
+          {painel?.[0]?.length > 0 && (
+            <div className="vendendo">
+              <span>Mais negociados agora</span>
+              {painel[0].slice(0, 4).map((i) => (
+                <Link key={i.item_id} href={linkItem(i.item_id)} data-item={i.item_id}><IconeItem item={i} tam={22}/><NomeItem item={i} id={i.item_id}/></Link>
+              ))}
+            </div>
+          )}
           <nav className="casas" aria-label="Casas de leilões">
+            <span className="casas-rotulo">{casa.regras}</span>
             {CASAS.filter((c) => c.principal).map((c) => (
               <Link key={c.id} href={`/mercado/${c.slug}`} aria-current={c.id === casa.id ? "page" : undefined}>{c.faccao}</Link>
             ))}

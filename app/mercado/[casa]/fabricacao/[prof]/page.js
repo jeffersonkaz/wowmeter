@@ -64,7 +64,9 @@ export default async function Profissao({ params, searchParams }) {
           <div className="fig1"><dt>Dá para precificar</dt><dd>{num(precificadas)}</dd><small>receitas com todos os materiais e o item à venda</small></div>
         </dl>
 
-        <p className="link-leveling"><Link href={`/mercado/${casa.slug}/fabricacao/${prof.slug}/leveling`}>Leveling de 1 a 300: custo e caminho →</Link></p>
+        {prof.profession_id !== 186 && (
+          <p className="link-leveling"><Link href={`/mercado/${casa.slug}/fabricacao/${prof.slug}/leveling`}>Leveling de 1 a 300: custo e caminho →</Link></p>
+        )}
 
         <nav className="abas-prof" aria-label="Profissões">
           {ordem.map((p) => (

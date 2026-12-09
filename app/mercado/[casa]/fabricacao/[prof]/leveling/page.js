@@ -9,8 +9,8 @@ import GuiaLeveling from "@/components/mercado/GuiaLeveling";
 export const revalidate = 900;
 
 async function profissoes() {
-  // Venenos ficou de fora: nem a API da Blizzard nem o Wowhead têm as receitas do Forever
-  return consulta("professions?select=profession_id,slug,name_en,name_pt,icon,ord&order=ord&profession_id=neq.40", { revalidar: 3600 }).then((r) => r.dados).catch(() => []);
+  // Fora do guia: Venenos (nem a API da Blizzard nem o Wowhead têm as receitas do Forever) e Mineração (sobe minerando)
+  return consulta("professions?select=profession_id,slug,name_en,name_pt,icon,ord&order=ord&profession_id=not.in.(40,186)", { revalidar: 3600 }).then((r) => r.dados).catch(() => []);
 }
 
 export async function generateMetadata({ params }) {

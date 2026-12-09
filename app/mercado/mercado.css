@@ -266,3 +266,22 @@ td.dest{font-weight:600}
 .tirar{padding:0 10px;font-size:13px;color:var(--ink2)}
 .lista-compras .faixa{margin-top:28px}
 .rec a.nome-item{text-decoration:none}.rec a.nome-item:hover{text-decoration:underline}
+
+/* Guia de leveling */
+.link-leveling{margin:22px 0 0}
+.link-leveling a{color:var(--ouro);font-weight:600;text-decoration:none}
+.link-leveling a:hover{text-decoration:underline}
+.leveling .intro-fab{margin:22px 0 0}
+.leveling-ctrl{gap:12px 20px;align-items:flex-end}
+.pericia-campo{display:flex;flex-direction:column;gap:4px;font:700 11px Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink2)}
+.pericia-campo input{width:120px;font:600 16px var(--sans);min-height:40px;padding:0 12px;border:1px solid #ab7833;background:var(--caixa2);color:var(--ink)}
+.leveling-ctrl .marcar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
+.leveling-ctrl .marcar input{width:18px;height:18px;accent-color:var(--ouro)}
+.h2-leveling{font-size:clamp(22px,2.4vw,30px);margin:26px 0 12px}
+table.caminho td{vertical-align:middle}
+table.caminho td:first-child{min-width:110px}
+table.caminho td:nth-child(2){min-width:280px;text-align:left}
+table.caminho th:nth-child(2){text-align:left}
+.faixa-pericia{font-weight:700;color:var(--ouro);white-space:nowrap}
+.como-aprender{text-align:left!important;white-space:normal!important;color:var(--ink2);font-size:13.5px;min-width:220px}
+.item-receita{color:var(--ink);text-decoration:underline dotted;cursor:help}

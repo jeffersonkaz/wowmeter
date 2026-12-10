@@ -249,6 +249,8 @@ export async function selectAll(path) {
 // Uma casa de leilões
 // ---------------------------------------------------------------------------
 
+const MESMO = Symbol("mesmo retrato");
+
 async function collect(house, tok) {
   const s = await loadState(house);
   let data, lastModified;
@@ -258,7 +260,7 @@ async function collect(house, tok) {
   } else {
     const path = `/data/wow/ruleset/${RULESET_OF[house]}/auctions/${house}`;
     const res = await blizzard(path, tok, { since: s.lm });
-    if (res.notModified) { log(`casa ${house}: sem retrato novo desde ${s.lm}`); return null; }
+    if (res.notModified) { log(`casa ${house}: sem retrato novo desde ${s.lm}`); return MESMO; }
     if (res.error) throw new Error(`HTTP ${res.error}`);
     data = res.data; lastModified = res.lastModified;
     if (!Array.isArray(data.commodities)) {
@@ -267,7 +269,7 @@ async function collect(house, tok) {
     }
   }
   const t = lastModified ? Date.parse(lastModified) : Date.now();
-  if (t <= s.t) { log(`casa ${house}: retrato repetido`); return null; }
+  if (t <= s.t) { log(`casa ${house}: retrato repetido`); return MESMO; }
   const snap = readSnapshot([...(data.auctions || []), ...(data.commodities || [])]);
   if (snap.items.size < 30) { log(`casa ${house}: retrato pequeno demais (${snap.items.size} itens), ignorado`); return null; }
 
@@ -398,18 +400,36 @@ async function fetchItems(ids, tok) {
   log(`itens: ${missing.length} buscados, ${known.size} já conhecidos, ${Math.max(0, [...ids].length - known.size - missing.length)} ficam para a próxima`);
 }
 
+// A Blizzard publica o retrato novo de cada casa por volta dos :29 de cada hora, às vezes alguns minutos depois.
+// Com AGUARDAR_MIN (minutos), a coleta tenta de novo a cada 2 min as casas que ainda estão com o retrato
+// da hora anterior, até esse limite; assim o site mostra o retrato da hora assim que ele sai.
+const AGUARDAR_MIN = Number(env.AGUARDAR_MIN || 0);
+
 async function main() {
   if (!DRY && (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)) throw new Error("Faltam SUPABASE_URL e SUPABASE_SERVICE_KEY (ou use DRY_RUN=1).");
-  const tok = env.INPUT_DIR ? null : await token();
+  let tok = env.INPUT_DIR ? null : await token();
   const ids = new Set();
-  for (const h of HOUSES) {
-    try {
-      for (const id of (await collect(h, tok)) || []) ids.add(id);
-    } catch (e) {
-      log(`casa ${h}: ERRO ${e.message}`);
-      process.exitCode = 1;
+  const limite = Date.now() + AGUARDAR_MIN * 60e3;
+  let pendentes = [...HOUSES];
+  for (;;) {
+    const ainda = [];
+    for (const h of pendentes) {
+      try {
+        const r = await collect(h, tok);
+        if (r === MESMO) { ainda.push(h); continue; }
+        for (const id of r || []) ids.add(id);
+      } catch (e) {
+        log(`casa ${h}: ERRO ${e.message}`);
+        process.exitCode = 1;
+      }
     }
+    pendentes = ainda;
+    if (!pendentes.length || Date.now() + 120e3 > limite) break;
+    log(`esperando o retrato novo de ${pendentes.length} casa(s): ${pendentes.join(", ")}`);
+    await new Promise((ok) => setTimeout(ok, 120e3));
+    if (tok) tok = await token().catch(() => tok);
   }
+  if (pendentes.length) log(`sem retrato novo nesta hora: ${pendentes.join(", ")}`);
   if (!DRY) {
     const now = Date.now();
     await sb(`ah_hourly?day=lt.${dayKey(now - KEEP_HOURLY_DAYS * DAY)}`, { method: "DELETE", prefer: "return=minimal" });

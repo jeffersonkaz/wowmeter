@@ -4,7 +4,8 @@
 # O estado entre coletas (leilões do retrato anterior, vendas de 24 h, resumos dos dias) fica no cache do Actions.
 #
 # Como o agendamento (cron) do GitHub atrasa ou pula horas, cada coleta já deixa a próxima na fila:
-# ela espera até os 25 minutos da hora seguinte (a Blizzard publica o retrato por volta dos :23) e coleta.
+# ela espera até os :28 da hora seguinte (a Blizzard publica o retrato por volta dos :29) e coleta; a casa
+# que ainda estiver com o retrato da hora anterior é tentada de novo a cada 2 min, por até 25 min.
 # O cron fica como reserva, caso a corrente pare. Para parar tudo: Actions → Mercado do AH → Disable workflow.
 name: Mercado do AH
 
@@ -18,7 +19,7 @@ on:
         type: boolean
         default: false
       esperar:
-        description: "Esperar até os :25 da próxima hora antes de coletar"
+        description: "Esperar até os :28 da próxima hora antes de coletar"
         type: boolean
         default: false
 
@@ -39,7 +40,7 @@ jobs:
         if: ${{ inputs.esperar }}
         run: |
           agora=$(date -u +%s)
-          alvo=$(( (agora / 3600) * 3600 + 25 * 60 ))
+          alvo=$(( (agora / 3600) * 3600 + 28 * 60 ))
           [ "$alvo" -le "$agora" ] && alvo=$(( alvo + 3600 ))
           echo "Esperando até $(date -u -d @$alvo +%H:%M) UTC"
           sleep $(( alvo - agora ))
@@ -60,6 +61,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          AGUARDAR_MIN: ${{ inputs.esperar && '25' || '0' }}
         run: node --max-old-space-size=6144 coletor/coletar.mjs
       - name: Guardar o estado para a próxima coleta
         if: ${{ always() && !inputs.dry_run }}

@@ -2,6 +2,7 @@
 // Gráfico do preço de um item: menor preço e preço de mercado (linhas) e vendas estimadas (barras).
 // Períodos de 24 h, 7 e 14 dias vêm do histórico por hora; 30 dias, do histórico por dia.
 import { useMemo, useRef, useState } from "react";
+import { Moeda } from "@/components/mercado/Pecas";
 
 const L = 1000, A = 300, M = { e: 74, d: 14, t: 14, b: 30 }; // largura, altura e margens do desenho
 const PERIODOS = [
@@ -19,6 +20,18 @@ function moeda(c) {
   if (g) return `${g}g ${s}s${co ? ` ${co}c` : ""}`;
   if (s) return `${s}s${co ? ` ${co}c` : ""}`;
   return `${co}c`;
+}
+const TZ = "America/Sao_Paulo";
+// Cabeçalho do tooltip: "qua., 2 de dez., 12:18" (Brasília) e a hora UTC à direita
+const dataLonga = (t, dia) => new Date(t).toLocaleString("pt-BR", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", ...(dia ? {} : { hour: "2-digit", minute: "2-digit" }) });
+const horaUTC = (t) => new Date(t).toLocaleTimeString("pt-BR", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }) + " UTC";
+// "19% abaixo do preço de agora"
+function comparar(v, agora) {
+  if (!(v > 0) || !(agora > 0)) return null;
+  const d = v / agora - 1;
+  if (Math.abs(d) < 0.005) return <span className="igual">igual ao preço de agora</span>;
+  const pct = Math.abs(d * 100).toLocaleString("pt-BR", { maximumFractionDigits: Math.abs(d) < 0.1 ? 1 : 0 });
+  return <><b className={d < 0 ? "desce" : "sobe"}>{pct}%</b> {d < 0 ? "abaixo" : "acima"} do preço de agora</>;
 }
 const quando = (t, dia) => new Date(t).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", ...(dia ? {} : { hour: "2-digit", minute: "2-digit" }) });
 
@@ -56,7 +69,10 @@ export default function GraficoItem({ horas, dias }) {
     const barras = pts.filter((x) => x.sold > 0).map((x) => ({ x: X(x.t) - larg / 2, h: (x.sold / vmax) * (A - M.t - M.b) * 0.28, w: larg }));
     const marcas = [0, 0.25, 0.5, 0.75, 1].map((f) => lo + f * (hi - lo));
     const nx = 5, tempos = Array.from({ length: nx }, (_, i) => t0 + (i / (nx - 1)) * (t1 - t0));
-    return { pts, X, Y, min: linha("min"), mkt: linha("mkt"), barras, marcas, tempos, diaria: t1 - t0 > 3 * 864e5 };
+    // "agora": o último ponto com preço (para comparar no tooltip)
+    const ultimo = (k) => { for (let i = fonte.length - 1; i >= 0; i--) if (fonte[i][k] > 0) return fonte[i][k]; return null; };
+    return { pts, X, Y, min: linha("min"), mkt: linha("mkt"), barras, marcas, tempos, diaria: t1 - t0 > 3 * 864e5,
+      agoraMin: ultimo("min"), agoraMkt: ultimo("mkt") };
   }, [p, horas, dias]);
 
   const mover = (e) => {
@@ -80,15 +96,10 @@ export default function GraficoItem({ horas, dias }) {
         <span><i style={{ background: "var(--ouro)" }}/> Menor preço</span>
         <span><i style={{ background: "#8fb8d8" }}/> Mercado</span>
         <span><i style={{ background: "var(--bronze)" }}/> Vendas estimadas</span>
-        {foco && (
-          <span className="foco">
-            {quando(foco.t, p.fonte === "dias")}: menor {moeda(foco.min)} · mercado {moeda(foco.mkt)}
-            {foco.qty != null ? ` · ${foco.qty.toLocaleString("pt-BR")} anunciados` : ""}{foco.sold != null ? ` · ${foco.sold.toLocaleString("pt-BR")} vendidos` : ""}
-          </span>
-        )}
       </div>
       {g ? (
-        <svg ref={svg} viewBox={`0 0 ${L} ${A}`} className="graf" onMouseMove={mover} onMouseLeave={() => setFoco(null)}
+        <div className="graf-area">
+        <svg ref={svg} viewBox={`0 0 ${L} ${A}`} className="graf" onPointerMove={mover} onPointerLeave={() => setFoco(null)}
           role="img" aria-label={`Preço do item nos últimos ${p.nome}`}>
           {g.marcas.map((v, i) => (
             <g key={i}>
@@ -110,6 +121,29 @@ export default function GraficoItem({ horas, dias }) {
             </g>
           )}
         </svg>
+        {foco && (() => {
+          const diario = p.fonte === "dias";
+          const pos = (g.X(foco.t) / L) * 100;
+          const lado = pos < 55 ? { left: `calc(${pos}% + 14px)` } : { right: `calc(${100 - pos}% + 14px)` };
+          const n = (v) => (v == null ? "—" : Math.round(v).toLocaleString("pt-BR"));
+          return (
+            <div className="tip-graf" style={lado} role="status">
+              <div className="tg-topo"><b>{dataLonga(foco.t, diario)}</b>{!diario && <span>{horaUTC(foco.t)}</span>}</div>
+              <div className="tg-linha">
+                <span className="tg-nome"><i style={{ background: "var(--ouro)" }}/>Menor preço</span>
+                <span className="tg-valor"><Moeda c={foco.min > 0 ? foco.min : null}/><small>{comparar(foco.min, g.agoraMin)}</small></span>
+              </div>
+              <div className="tg-linha">
+                <span className="tg-nome"><i style={{ background: "#8fb8d8" }}/>Mercado</span>
+                <span className="tg-valor"><Moeda c={foco.mkt > 0 ? foco.mkt : null}/><small>{comparar(foco.mkt, g.agoraMkt)}</small></span>
+              </div>
+              <div className="tg-sep"/>
+              <div className="tg-linha"><span className="tg-nome">{diario ? "Anunciados (pico do dia)" : "Anunciados"}</span><span className="tg-valor"><span><b>{n(foco.qty)}</b> unidades</span></span></div>
+              <div className="tg-linha"><span className="tg-nome">{diario ? "Vendas estimadas no dia" : "Vendas estimadas"}</span><span className="tg-valor"><span><b>{n(foco.sold)}</b> unidades</span></span></div>
+            </div>
+          );
+        })()}
+        </div>
       ) : (
         <p className="vazio grafico-vazio">Ainda não há histórico suficiente para este período. O gráfico enche a cada hora de coleta.</p>
       )}

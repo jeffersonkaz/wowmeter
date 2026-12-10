@@ -23,6 +23,9 @@ nav.menu{display:flex;flex-wrap:wrap;justify-content:center;border-top:1px solid
 nav.menu a{display:flex;align-items:center;gap:8px;padding:12px 22px;color:#ead7b6;font:600 14.4px/1.7 var(--sans);text-decoration:none;border-left:1px solid var(--div)}
 nav.menu a:first-child{border-left:0}
 nav.menu a:hover,nav.menu a:focus-visible{color:var(--logo)}
+nav.menu a{position:relative;min-width:150px;justify-content:center}
+nav.menu a[aria-current="page"]{color:var(--logo)}
+nav.menu a[aria-current="page"]::after{content:"";position:absolute;left:22px;right:22px;bottom:0;height:2px;background:linear-gradient(90deg,#efd08b,#ce9345)}
 
 /* Hero */
 .hero{position:relative;isolation:isolate;min-height:460px;border-bottom:1px solid var(--bronze);overflow:hidden;background:linear-gradient(115deg,#120c08 0%,#1d150e 45%,#2a2a2a 100%)}

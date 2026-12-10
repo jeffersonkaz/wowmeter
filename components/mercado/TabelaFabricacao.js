@@ -7,8 +7,9 @@ import Link from "next/link";
 import { Moeda } from "@/components/mercado/Pecas";
 import { iconeLongo, QUALIDADE } from "@/lib/mercado";
 
+const TETO = 300; // perícia máxima no WoW Forever (Artífice)
 const COLUNAS = [
-  { id: "pericia", nome: "Perícia até", titulo: "Até que nível a receita ainda pode dar ponto de perícia", val: (r) => r.cores?.[3] ?? null, tipo: "num", dir: "desc" },
+  { id: "pericia", nome: "Perícia até", titulo: "Até que nível a receita ainda pode dar ponto de perícia (o teto é 300)", val: (r) => r.cores?.[3] ?? null, tipo: "num", dir: "desc" },
   { id: "mat", nome: "Materiais", titulo: "Custo dos materiais de uma fabricação", val: (r) => r.mat, tipo: "ouro", dir: "desc" },
   { id: "vende", nome: "Vende por", titulo: "Preço de mercado do item feito", val: (r) => (r.vende == null ? null : r.vende * r.qtd), tipo: "ouro", dir: "desc" },
   { id: "lucro", nome: "Lucro / fabricação", titulo: "Vende por, menos 5% da casa, menos os materiais", val: (r) => r.lucro, tipo: "ouro", dir: "desc", destaque: true },
@@ -107,15 +108,20 @@ export default function TabelaFabricacao({ linhas, casa, prof, pericia: periciaI
   });
   const aplicarPericia = (e) => {
     e.preventDefault();
-    setPericiaAtiva(pericia);
-    router.replace(pericia ? `${pathname}?pericia=${encodeURIComponent(pericia)}` : pathname, { scroll: false });
+    const p = pericia === "" ? "" : String(Math.min(TETO, Math.max(1, Math.round(Number(pericia)) || 1)));
+    setPericia(p);
+    setPericiaAtiva(p);
+    router.replace(p ? `${pathname}?pericia=${encodeURIComponent(p)}` : pathname, { scroll: false });
   };
   const limparPericia = () => { setPericia(""); setPericiaAtiva(""); router.replace(pathname, { scroll: false }); };
   const celula = (c, r) => {
     const v = c.val(r);
     if (c.id === "pericia") {
       const ch = chance(r.cores, periciaAtiva);
-      return <>{v ?? "—"}{ch && <span className={`selo ${ch.cls}`}>{ch.txt}</span>}</>;
+      // o teto da profissão é 300: receita que só ficaria cinza depois disso dá ponto até o fim
+      const titulo = r.cores ? `Laranja ${r.cores[0]} · amarela ${r.cores[1]} · verde ${r.cores[2]} · cinza ${r.cores[3]}` : undefined;
+      const txt = v == null ? "—" : v > TETO ? <>{TETO}<small className="teto"> nunca fica cinza</small></> : v;
+      return <span title={titulo}>{txt}{ch && <span className={`selo ${ch.cls}`}>{ch.txt}</span>}</span>;
     }
     if (v == null) return <span className="vazio">—</span>;
     if (c.tipo === "ouro") return <span className={c.destaque || c.id === "dia" ? (v > 0 ? "pos" : v < 0 ? "neg" : "") : ""}><Moeda c={Math.abs(v)} semCobre={Math.abs(v) >= 10000}/>{v < 0 ? <small className="neg"> prejuízo</small> : null}</span>;
@@ -134,7 +140,7 @@ export default function TabelaFabricacao({ linhas, casa, prof, pericia: periciaI
         {temCores && (
           <form className="pericia" onSubmit={aplicarPericia}>
             <label>Minha perícia em <N en={prof.en} pt={prof.pt}/>
-              <input type="number" min="1" max="450" inputMode="numeric" value={pericia} onChange={(e) => setPericia(e.target.value)} placeholder="qualquer"/>
+              <input type="number" min="1" max={TETO} inputMode="numeric" value={pericia} onChange={(e) => setPericia(e.target.value)} placeholder="qualquer"/>
             </label>
             <button type="submit" className="btn sec">Mostrar o que ainda dá ponto</button>
           </form>

@@ -255,6 +255,7 @@ table.receitas td:first-child{min-width:420px}
 .add-lista{background:none;border:1px solid var(--div);color:var(--ink2);font:12px var(--sans);padding:1px 8px;cursor:pointer}
 .add-lista:hover{color:var(--logo);border-color:#ab7833}
 .selo{display:inline-block;margin-left:6px;font:600 11px var(--sans);padding:0 5px;border:1px solid currentColor;border-radius:2px}
+.teto{margin-left:4px;font:500 11px var(--sans);color:#8c8c8c;white-space:nowrap}
 .selo.certo{color:#ff9a3c}.selo.provavel{color:#f2d14e}.selo.raro{color:#7fc77a}.selo.cinza{color:#8c8c8c}
 .pos{color:var(--sobe)}.neg{color:var(--desce)}
 td .pos .moeda span,td .neg .moeda span{color:inherit}

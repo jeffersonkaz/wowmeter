@@ -100,8 +100,8 @@ export default function GraficoItem({ horas, dias }) {
             <text key={i} x={g.X(t)} y={A - 8} textAnchor={i === 0 ? "start" : i === g.tempos.length - 1 ? "end" : "middle"} className="eixo">{quando(t, g.diaria)}</text>
           ))}
           {g.barras.map((b, i) => <rect key={i} x={b.x} y={A - M.b - b.h} width={b.w} height={b.h} fill="var(--bronze)" opacity=".85"/>)}
-          <path d={g.mkt} fill="none" stroke="#8fb8d8" strokeWidth="2" strokeLinejoin="round"/>
-          <path d={g.min} fill="none" stroke="var(--ouro)" strokeWidth="2.4" strokeLinejoin="round"/>
+          <path d={g.mkt} fill="none" stroke="#8fb8d8" strokeWidth="1.5" strokeLinejoin="round"/>
+          <path d={g.min} fill="none" stroke="var(--ouro)" strokeWidth="1.7" strokeLinejoin="round"/>
           {foco && (
             <g>
               <line x1={g.X(foco.t)} x2={g.X(foco.t)} y1={M.t} y2={A - M.b} stroke="var(--ink2)" strokeDasharray="3 3"/>

@@ -1,5 +1,12 @@
 import Medidor from "@/components/Medidor";
+import { meta } from "@/lib/seo";
 import LutasAddon from "@/components/LutasAddon";
+
+export const metadata = meta({
+  tituloCompleto: "WoW Meter · Log de combate e mercado do WoW Forever",
+  descricao: "Log de combate e mercado do WoW Forever: dano e cura por habilidade, preços do leilão de hora em hora, lucro de fabricação e leveling de profissões de 1 a 300.",
+  caminho: "/", imagem: "site",
+});
 
 export default function Inicio() {
   return (

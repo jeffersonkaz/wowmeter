@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { consulta, CASAS, casaPorSlug, nomeCasa, num, horaBrasilia, haQuanto, wowhead } from "@/lib/mercado";
 import { Moeda, NomeItem, IconeItem, Variacao } from "@/components/mercado/Pecas";
 import GraficoItem from "@/components/mercado/GraficoItem";
+import { meta, ouroTexto } from "@/lib/seo";
 
 export const revalidate = 300;
 const HORA = 3600e3;
@@ -18,9 +19,20 @@ export async function generateMetadata({ params }) {
   const { casa, id } = await params;
   const c = casaPorSlug(casa);
   if (!c || !/^\d+$/.test(id)) return {};
-  const it = await dadosItem(id).catch(() => null);
+  const [it, m] = await Promise.all([
+    dadosItem(id).catch(() => null),
+    consulta(`ah_market?house_id=eq.${c.id}&item_id=eq.${id}&select=*`).then((r) => r.dados[0]).catch(() => null),
+  ]);
   const nome = it?.name_en ? (it.name_pt && it.name_pt !== it.name_en ? `${it.name_en} (${it.name_pt})` : it.name_en) : `Item ${id}`;
-  return { title: `${nome} · ${c.faccao} (${c.regras})` };
+  const onde = `${c.faccao} (${c.regras})`;
+  const preco = ouroTexto(m?.mkt ?? m?.min_price);
+  const vendas = m?.sold_24h > 0 ? `, ${Math.round(m.sold_24h).toLocaleString("pt-BR")} vendidos em 24 h` : "";
+  return meta({
+    titulo: `${nome} · ${onde}`, caminho: `/mercado/${c.slug}/item/${id}`,
+    descricao: preco
+      ? `${nome}: preço na casa de leilões do WoW Forever, ${onde}. Mercado agora: ${preco}${vendas}. Histórico, gráfico e preço nas outras casas, atualizados de hora em hora.`
+      : `${nome}: preço na casa de leilões do WoW Forever, ${onde}. Histórico, gráfico e preço nas outras casas, atualizados de hora em hora.`,
+  });
 }
 
 export default async function PaginaItem({ params }) {

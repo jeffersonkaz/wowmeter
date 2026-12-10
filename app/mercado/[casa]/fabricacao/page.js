@@ -3,13 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { casaPorSlug, nomeCasa, num, resumoFabricacao, horaBrasilia, consulta } from "@/lib/mercado";
 import { Moeda, NomeItem, IconeItem } from "@/components/mercado/Pecas";
+import { meta } from "@/lib/seo";
 
 export const revalidate = 300;
 
 export async function generateMetadata({ params }) {
   const { casa } = await params;
   const c = casaPorSlug(casa);
-  return c ? { title: `Lucro de fabricação · ${c.faccao} (${c.regras})` } : {};
+  if (!c) return {};
+  return meta({
+    titulo: `Lucro de fabricação · ${c.faccao} (${c.regras})`, caminho: `/mercado/${c.slug}/fabricacao`, imagem: "fabricacao",
+    descricao: `Quais receitas dão lucro agora na casa de leilões ${c.faccao === "Neutra" ? "neutra" : `da ${c.faccao}`} (${c.regras}) do WoW Forever: custo dos materiais, preço de venda e lucro por profissão, com guia de leveling de 1 a 300.`,
+  });
 }
 
 export default async function Fabricacao({ params }) {

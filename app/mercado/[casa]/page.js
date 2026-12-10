@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { consulta, CASAS, casaPorSlug, nomeCasa, CATEGORIAS, num, ouroCurto, horaBrasilia, haQuanto } from "@/lib/mercado";
 import { Moeda, NomeItem, IconeItem, Variacao, Mini } from "@/components/mercado/Pecas";
+import { meta } from "@/lib/seo";
 
 export const revalidate = 300;
 const POR_PAGINA = 50;
@@ -11,7 +12,11 @@ const POR_PAGINA = 50;
 export async function generateMetadata({ params }) {
   const { casa } = await params;
   const c = casaPorSlug(casa);
-  return c ? { title: `${c.faccao} (${c.regras})` } : {};
+  if (!c) return {};
+  return meta({
+    titulo: `${c.faccao} (${c.regras})`, caminho: `/mercado/${c.slug}`,
+    descricao: `Preços da casa de leilões ${c.faccao === "Neutra" ? "neutra" : `da ${c.faccao}`} (${c.regras}) no WoW Forever, atualizados de hora em hora: itens mais negociados, maiores altas e quedas e vendas das últimas 24 horas.`,
+  });
 }
 
 // Colunas que dá para ordenar: chave na URL -> coluna no banco e direção padrão

@@ -3,13 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { casaPorSlug, nomeCasa, consulta } from "@/lib/mercado";
 import ListaCompras from "@/components/mercado/ListaCompras";
+import { meta } from "@/lib/seo";
 
 export const revalidate = 3600;
 
 export async function generateMetadata({ params }) {
   const { casa } = await params;
   const c = casaPorSlug(casa);
-  return c ? { title: `Lista de compras · ${c.faccao} (${c.regras})` } : {};
+  if (!c) return {};
+  // a lista é de cada pessoa (fica no navegador): não entra no Google
+  return meta({ titulo: `Lista de compras · ${c.faccao} (${c.regras})`, caminho: `/mercado/${c.slug}/lista-de-compras`,
+    descricao: "A sua lista de compras de materiais para fabricar, com os preços da casa de leilões do WoW Forever.", indexar: false });
 }
 
 export default async function Lista({ params }) {

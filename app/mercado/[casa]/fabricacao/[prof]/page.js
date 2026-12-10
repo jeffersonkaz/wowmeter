@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { casaPorSlug, nomeCasa, num, resumoFabricacao, receitasProfissao, horaBrasilia, consulta } from "@/lib/mercado";
 import { Moeda } from "@/components/mercado/Pecas";
 import TabelaFabricacao from "@/components/mercado/TabelaFabricacao";
+import { meta } from "@/lib/seo";
 
 export const revalidate = 300;
 
@@ -18,7 +19,12 @@ async function dados(slug, profSlug) {
 export async function generateMetadata({ params }) {
   const { casa, prof } = await params;
   const d = await dados(casa, prof);
-  return d ? { title: `${d.prof.name_pt} · lucro de fabricação · ${d.casa.faccao} (${d.casa.regras})` } : {};
+  if (!d) return {};
+  const onde = `${d.casa.faccao} (${d.casa.regras})`;
+  return meta({
+    titulo: `${d.prof.name_pt} · lucro de fabricação · ${onde}`, caminho: `/mercado/${d.casa.slug}/fabricacao/${d.prof.slug}`, imagem: "fabricacao",
+    descricao: `Receitas de ${d.prof.name_pt} (${d.prof.name_en}) que dão lucro agora no WoW Forever, ${onde}: materiais, preço de venda, lucro por fabricação e por dia, com os preços do leilão de hora em hora.`,
+  });
 }
 
 export default async function Profissao({ params, searchParams }) {

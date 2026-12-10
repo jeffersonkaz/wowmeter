@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { CASAS, casaPorSlug, nomeCasa, consulta, receitasProfissao, horaBrasilia } from "@/lib/mercado";
 import { caminho } from "@/lib/leveling";
 import GuiaLeveling from "@/components/mercado/GuiaLeveling";
+import { meta } from "@/lib/seo";
 
 export const revalidate = 900;
 
@@ -17,7 +18,12 @@ export async function generateMetadata({ params }) {
   const { casa, prof } = await params;
   const c = casaPorSlug(casa);
   const p = (await profissoes()).find((x) => x.slug === prof);
-  return c && p ? { title: `Leveling de ${p.name_pt} de 1 a 300 · ${c.faccao} (${c.regras})` } : {};
+  if (!c || !p) return {};
+  const onde = `${c.faccao} (${c.regras})`;
+  return meta({
+    titulo: `Leveling de ${p.name_pt} de 1 a 300 · ${onde}`, caminho: `/mercado/${c.slug}/fabricacao/${p.slug}/leveling`, imagem: "fabricacao",
+    descricao: `Guia de leveling de ${p.name_pt} (${p.name_en}) de 1 a 300 no WoW Forever pelo caminho mais barato com os preços de agora, ${onde}: o que fabricar em cada faixa, quantas vezes e a lista de compras.`,
+  });
 }
 
 // O que vai para o navegador: só o que o cálculo e a tabela usam

@@ -84,7 +84,7 @@ function Receita({ r, casa, sells }) {
           <tbody className="totais">
             <tr><td>Faz {num(qtd)}</td><td colSpan={2}>Materiais</td><td><Moeda c={total} semCobre={total >= 10000}/></td></tr>
             {temFabrica && <tr><td>Fabricando você mesmo os marcados</td><td colSpan={2}>Materiais</td><td><Moeda c={totalFab} semCobre={totalFab >= 10000}/></td></tr>}
-            {recebe != null && <tr><td>Vende por <Moeda c={sells * qtd}/>{qtd > 1 ? ` (${qtd} unidades)` : ""}</td><td colSpan={2}>Você recebe, sem os 5% da casa</td><td><Moeda c={recebe} semCobre={recebe >= 10000}/></td></tr>}
+            {recebe != null && <tr><td>Vende por <Moeda c={sells * qtd}/>{qtd > 1 ? ` (${qtd} unidades)` : ""}</td><td colSpan={2}>Você recebe (já sem os 5% da casa)</td><td><Moeda c={recebe} semCobre={recebe >= 10000}/></td></tr>}
             {recebe != null && total != null && <Lucro rotulo="Lucro comprando os materiais" v={recebe - total}/>}
             {recebe != null && totalFab != null && <Lucro rotulo="Lucro fabricando os marcados" v={recebe - totalFab}/>}
           </tbody>

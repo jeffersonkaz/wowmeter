@@ -55,7 +55,7 @@ export default function FontesItem({ fontes, casa, item, id, compra }) {
   const nome = item?.name_en || "este item";
   return (
     <section className="sec" id="onde-conseguir">
-      <p className="chamada">Farm</p>
+      <p className="chamada">Origem</p>
       <h2>Onde conseguir</h2>
       <div className="fontes">
         {grupos.map((g) => {

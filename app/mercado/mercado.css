@@ -310,3 +310,19 @@ table.caminho th:last-child{text-align:left}
 .fab-faixa .cabeca::before{content:"";position:absolute;inset:0;z-index:-1;background:url(/goblin-artesao-faixa.webp) right center/auto 100% no-repeat;
   -webkit-mask-image:linear-gradient(90deg,transparent 45%,#000 80%);mask-image:linear-gradient(90deg,transparent 45%,#000 80%)}
 @media(max-width:900px){.fab-faixa .cabeca::before{opacity:.35}}
+
+/* Página do item: como fabricar e usado em */
+.receita-item{margin-bottom:22px}
+.ri-topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 18px;padding:12px 14px;background:var(--caixa);border:1px solid var(--bronze);border-bottom:0}
+.ri-topo h3{margin:0;font:700 13px/1.4 var(--sans);letter-spacing:1.2px;text-transform:uppercase;color:var(--ink)}
+.ri-topo>span{font-size:13px;color:var(--ink2)}.ri-topo a{color:var(--ouro)}
+table.mats-item td:first-child{min-width:280px}
+.mat-cel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.selo-mat{display:inline-flex;align-items:center;gap:4px;font:500 12px ui-monospace,Consolas,monospace;padding:1px 7px;border:1px solid;border-radius:2px;white-space:nowrap}
+.selo-mat.fab{color:#9fd98f;border-color:rgba(127,199,122,.6)}.selo-mat.fab .moeda{font-size:12px}
+.selo-mat.vend{color:var(--ouro);border-color:rgba(237,188,104,.5)}
+table.mats-item tbody.totais td{color:var(--ink2);font-size:14px;padding-top:9px;padding-bottom:9px}
+table.mats-item tbody.totais td:last-child{color:var(--ink)}
+table.mats-item tr.lucro-linha td:last-child{font-weight:700}
+table.mats-item td.pos,table.mats-item td.pos .moeda>span{color:var(--sobe)}
+table.mats-item td.neg{color:var(--desce)}

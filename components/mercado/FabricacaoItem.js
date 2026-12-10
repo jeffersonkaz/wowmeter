@@ -101,10 +101,11 @@ const Lucro = ({ rotulo, v }) => (
     <td className={v >= 0 ? "pos" : "neg"}>{v < 0 ? "− " : ""}<Moeda c={Math.abs(v)} semCobre={Math.abs(v) >= 10000}/></td></tr>
 );
 
-export default function FabricacaoItem({ dados, casa, item }) {
+// parte: "fabricar" (as receitas que fazem o item) ou "usado" (as receitas que usam o item)
+export default function FabricacaoItem({ dados, casa, parte }) {
   if (!dados) return null;
-  const receitas = dados.recipes || [];
-  const usado = dados.usado || [];
+  const receitas = parte === "usado" ? [] : dados.recipes || [];
+  const usado = parte === "fabricar" ? [] : dados.usado || [];
   if (!receitas.length && !usado.length) return null;
   return (
     <>

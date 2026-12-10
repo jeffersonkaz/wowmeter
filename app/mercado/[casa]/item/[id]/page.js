@@ -6,6 +6,7 @@ import { consulta, CASAS, casaPorSlug, nomeCasa, num, horaBrasilia, haQuanto, wo
 import { Moeda, NomeItem, IconeItem, Variacao } from "@/components/mercado/Pecas";
 import GraficoItem from "@/components/mercado/GraficoItem";
 import FabricacaoItem from "@/components/mercado/FabricacaoItem";
+import FontesItem from "@/components/mercado/FontesItem";
 import { meta, ouroTexto } from "@/lib/seo";
 
 export const revalidate = 300;
@@ -42,13 +43,14 @@ export default async function PaginaItem({ params }) {
   if (!casa || !/^\d+$/.test(id)) notFound();
   const filtro = `house_id=eq.${casa.id}&item_id=eq.${id}`;
 
-  const [item, agoraR, outrasR, horasR, diasR, fabR] = await Promise.all([
+  const [item, agoraR, outrasR, horasR, diasR, fabR, fontesR] = await Promise.all([
     dadosItem(id).catch(() => null),
     consulta(`ah_market?${filtro}&select=*`).catch(() => ({ dados: [] })),
     consulta(`ah_market?item_id=eq.${id}&select=house_id,min_price,mkt,qty,sold_24h,chg_24h`).catch(() => ({ dados: [] })),
     casa.principal ? consulta(`ah_hourly?${filtro}&select=day,mkt,min_price,qty,sold&order=day.asc`).catch(() => ({ dados: [] })) : { dados: [] },
     casa.principal ? consulta(`ah_daily?${filtro}&select=day,low,mkt,sold,qty_max&order=day.asc`).catch(() => ({ dados: [] })) : { dados: [] },
     consulta(`rpc/item_crafting?p_house=${casa.id}&p_item=${id}`).catch(() => ({ dados: null })),
+    consulta(`rpc/item_fontes?p_item=${id}`, { revalidar: 3600 }).catch(() => ({ dados: [] })),
   ]);
   const a = agoraR.dados[0] || null;
   if (!a && !item) notFound();
@@ -218,7 +220,9 @@ export default async function PaginaItem({ params }) {
           </section>
         )}
 
-        <FabricacaoItem dados={fabR.dados} casa={casa} item={it}/>
+        <FabricacaoItem dados={fabR.dados} casa={casa} parte="fabricar"/>
+        <FontesItem fontes={fontesR.dados} casa={casa} item={it} id={id} compra={item?.purchase_price || null}/>
+        <FabricacaoItem dados={fabR.dados} casa={casa} parte="usado"/>
       </div>
     </main>
   );

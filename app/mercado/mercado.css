@@ -326,3 +326,16 @@ table.mats-item tbody.totais td:last-child{color:var(--ink)}
 table.mats-item tr.lucro-linha td:last-child{font-weight:700}
 table.mats-item td.pos,table.mats-item td.pos .moeda>span{color:var(--sobe)}
 table.mats-item td.neg{color:var(--desce)}
+
+/* Página do item: onde conseguir */
+.fonte-grupo{margin-bottom:22px}
+.fonte-nome{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.fonte-nome a{color:var(--ink);font-weight:600;text-decoration:none}.fonte-nome a:hover{color:var(--logo);text-decoration:underline}
+.fonte-nome small{flex-basis:100%;color:var(--ink2);font-size:12px;line-height:1.2}
+.selo-fonte{font:500 11.5px ui-monospace,Consolas,monospace;padding:0 6px;border:1px solid var(--div);color:var(--ink2);border-radius:2px}
+.selo-fonte.r1,.selo-fonte.r2{color:#d8c7a6}.selo-fonte.r3{color:#ff8b5c;border-color:rgba(255,139,92,.5)}.selo-fonte.r4,.selo-fonte.r2{border-color:rgba(184,198,214,.5);color:#c7d3e0}
+.selo-fonte.missao{color:var(--ouro);border-color:rgba(237,188,104,.5)}
+table.tab-fontes td.zona{white-space:normal;text-align:left;color:var(--ink2);font-size:14px}
+table.tab-fontes th:nth-child(2){text-align:left}
+table.tab-fontes td.chance{font-weight:700}
+table.tab-fontes small.lim{color:var(--ink2);font-size:12px}

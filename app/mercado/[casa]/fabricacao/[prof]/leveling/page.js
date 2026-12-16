@@ -27,8 +27,10 @@ export async function generateMetadata({ params }) {
 }
 
 // O que vai para o navegador: só o que o cálculo e a tabela usam
+// "H" ou "A" para escolher só vendedores de receita que atendem a facção da casa (neutra: qualquer um)
+const faccaoDe = (c) => (c.faccao === "Horda" ? "H" : c.faccao === "Aliança" ? "A" : null);
 const enxuto = (r) => ({ id: r.id, nome: r.nome, item: r.item, en: r.en, pt: r.pt, q: r.q, ic: r.ic, cls: r.cls, mat: r.mat, cores: r.cores,
-  fonte: r.fonte, treino: r.treino, aprende: r.aprende, ritem: r.ritem, ritemAH: r.ritemAH, ritemVend: r.ritemVend, ritemEn: r.ritemEn, ritemPt: r.ritemPt });
+  fonte: r.fonte, treino: r.treino, aprende: r.aprende, ritem: r.ritem, ritemAH: r.ritemAH, ritemVend: r.ritemVend, ritemEn: r.ritemEn, ritemPt: r.ritemPt, ritemFac: r.ritemFac });
 
 export default async function Leveling({ params }) {
   const { casa: slug, prof: profSlug } = await params;
@@ -40,7 +42,7 @@ export default async function Leveling({ params }) {
   // Receitas desta casa e o custo de 1 a 300 em todas as casas (para mostrar a mais barata)
   const todas = await Promise.all(CASAS.map((c) => receitasProfissao(c.id, prof.profession_id).then((l) => ({ c, l })).catch(() => ({ c, l: [] }))));
   const aqui = todas.find((x) => x.c.id === casa.id)?.l || [];
-  const porCasa = todas.map(({ c, l }) => ({ slug: c.slug, nome: nomeCasa(c), total: l.length ? caminho(l, 1, 300).total : 0 }))
+  const porCasa = todas.map(({ c, l }) => ({ slug: c.slug, nome: nomeCasa(c), total: l.length ? caminho(l, 1, 300, { faccao: faccaoDe(c) }).total : 0 }))
     .filter((x) => x.total > 0).sort((a, b) => a.total - b.total);
   const info = await consulta(`ah_houses?house_id=eq.${casa.id}&select=snapshot_at`).then((r) => r.dados[0]).catch(() => null);
   const N = (en, pt) => <><span className="n-en">{en}</span><span className="n-pt">{pt}</span></>;
@@ -65,7 +67,7 @@ export default async function Leveling({ params }) {
             encantamentos aplicados em equipamento não fazem item, não aparecem na casa de leilões e ficam fora deste cálculo, então o
             caminho real costuma sair mais barato.</p>
         )}
-        <GuiaLeveling receitas={aqui.map(enxuto)} casa={casa.slug} casaNome={nomeCasa(casa)} prof={{ slug: prof.slug, en: prof.name_en, pt: prof.name_pt }}
+        <GuiaLeveling receitas={aqui.map(enxuto)} casa={casa.slug} faccao={faccaoDe(casa)} casaNome={nomeCasa(casa)} prof={{ slug: prof.slug, en: prof.name_en, pt: prof.name_pt }}
           porCasa={porCasa} profs={profs.map((p) => ({ slug: p.slug, en: p.name_en, pt: p.name_pt }))}/>
         <details className="como">
           <summary>Como isto é calculado</summary>

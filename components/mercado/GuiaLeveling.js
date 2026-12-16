@@ -20,13 +20,13 @@ function comoAprender(p) {
   return <>Casa de leilões: <span className="item-receita" data-item={r.ritem}>{nome}</span> (<M c={a.custo}/>)</>;
 }
 
-export default function GuiaLeveling({ receitas, casa, casaNome, prof, porCasa, profs }) {
+export default function GuiaLeveling({ receitas, casa, casaNome, prof, porCasa, profs, faccao = null }) {
   const [de, setDe] = useState(1);
   const [ate, setAte] = useState(300);
   const [comprar, setComprar] = useState(true);
   const [aviso, setAviso] = useState(null);
 
-  const res = useMemo(() => caminho(receitas, Number(de) || 1, Number(ate) || 300, { comprar }), [receitas, de, ate, comprar]);
+  const res = useMemo(() => caminho(receitas, Number(de) || 1, Number(ate) || 300, { comprar, faccao }), [receitas, de, ate, comprar, faccao]);
   const maisBarata = porCasa[0];
   const valido = Number(ate) > Number(de);
 

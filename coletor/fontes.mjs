@@ -9,7 +9,9 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 const dados = JSON.parse(gunzipSync(await readFile(new URL("./dados/fontes-itens.json.gz", import.meta.url))).toString("utf8"));
 const zona = (z) => dados.zonas[z] || null;
+// os itens do leilão e as receitas (patterns, plans...) das profissões, mesmo as que nunca aparecem no leilão
 const noLeilao = new Set((await selectAll("ah_items_distintos?select=item_id")).map((r) => r.item_id));
+for (const r of await selectAll("recipes?select=recipe_item&recipe_item=not.is.null")) noLeilao.add(r.recipe_item);
 log(`${Object.keys(dados.itens).length} itens com fontes no arquivo, ${noLeilao.size} no leilão`);
 
 const linhas = [];

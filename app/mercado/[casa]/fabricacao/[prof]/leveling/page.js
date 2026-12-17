@@ -2,7 +2,7 @@
 // e quanto custa de 1 a 300 em cada casa dos EUA.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CASAS, casaPorSlug, nomeCasa, consulta, receitasProfissao, horaBrasilia } from "@/lib/mercado";
+import { CASAS, casaPorSlug, nomeCasa, consulta, receitasProfissao, horaBrasilia, urlCasa } from "@/lib/mercado";
 import { caminho } from "@/lib/leveling";
 import GuiaLeveling from "@/components/mercado/GuiaLeveling";
 import { meta } from "@/lib/seo";
@@ -52,7 +52,7 @@ export default async function Leveling({ params }) {
       <section className="cabeca">
         <div className="wrap">
           <p className="trilha">
-            <Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › <Link href={`/mercado/${casa.slug}/fabricacao`}>Fabricação</Link> ›{" "}
+            <Link href={urlCasa(casa)}>Mercado · {nomeCasa(casa)}</Link> › <Link href={`/mercado/${casa.slug}/fabricacao`}>Fabricação</Link> ›{" "}
             <Link href={`/mercado/${casa.slug}/fabricacao/${prof.slug}`}>{N(prof.name_en, prof.name_pt)}</Link> › Leveling
           </p>
           <h1 className="titulo-prof">

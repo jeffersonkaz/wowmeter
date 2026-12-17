@@ -8,7 +8,7 @@ export default function AbasMercado() {
   const casa = partes[2] || "horda";
   const aba = partes[3] || "";
   const itens = [
-    { href: `/mercado/${casa}`, nome: "Preços", ativo: aba === "" || aba === "item" },
+    { href: casa === "horda" ? "/" : `/mercado/${casa}`, nome: "Preços", ativo: aba === "" || aba === "item" },
     { href: `/mercado/${casa}/fabricacao`, nome: "Fabricação", ativo: aba === "fabricacao" },
     { href: `/mercado/${casa}/lista-de-compras`, nome: "Lista de compras", ativo: aba === "lista-de-compras" },
   ];

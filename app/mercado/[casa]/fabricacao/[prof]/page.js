@@ -1,7 +1,7 @@
 // Lucro de uma profissão numa casa: resumo, abas das profissões e a tabela de receitas (filtros no navegador).
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { casaPorSlug, nomeCasa, num, resumoFabricacao, receitasProfissao, horaBrasilia, consulta } from "@/lib/mercado";
+import { casaPorSlug, nomeCasa, num, resumoFabricacao, receitasProfissao, horaBrasilia, consulta, urlCasa } from "@/lib/mercado";
 import { Moeda } from "@/components/mercado/Pecas";
 import TabelaFabricacao from "@/components/mercado/TabelaFabricacao";
 import { meta } from "@/lib/seo";
@@ -49,7 +49,7 @@ export default async function Profissao({ params, searchParams }) {
       <section className="cabeca">
         <div className="wrap">
           <p className="trilha">
-            <Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › <Link href={`/mercado/${casa.slug}/fabricacao`}>Fabricação</Link> › {N(prof.name_en, prof.name_pt)}
+            <Link href={urlCasa(casa)}>Mercado · {nomeCasa(casa)}</Link> › <Link href={`/mercado/${casa.slug}/fabricacao`}>Fabricação</Link> › {N(prof.name_en, prof.name_pt)}
           </p>
           <h1 className="titulo-prof">
             {prof.icon && <img src={prof.icon} alt="" width="48" height="48" className="ico-item"/>}

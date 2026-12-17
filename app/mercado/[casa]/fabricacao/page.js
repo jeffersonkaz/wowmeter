@@ -1,7 +1,7 @@
 // Lucro de fabricação numa casa: um card por profissão com quantas receitas dão lucro e as 3 melhores.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { casaPorSlug, nomeCasa, num, resumoFabricacao, horaBrasilia, consulta } from "@/lib/mercado";
+import { casaPorSlug, nomeCasa, num, resumoFabricacao, horaBrasilia, consulta, urlCasa } from "@/lib/mercado";
 import { Moeda, NomeItem, IconeItem } from "@/components/mercado/Pecas";
 import { meta } from "@/lib/seo";
 
@@ -34,7 +34,7 @@ export default async function Fabricacao({ params }) {
         <img className="hero-art" src="/goblin-artesao.webp" alt="" width="1920" height="1080"/>
         <div className="hero-sombra"/>
         <div className="wrap">
-          <p className="trilha"><Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › Fabricação</p>
+          <p className="trilha"><Link href={urlCasa(casa)}>Mercado · {nomeCasa(casa)}</Link> › Fabricação</p>
           <h1>Lucro de fabricação</h1>
           <p className="intro-fab">
             <b>{num(total)}</b> fabricações dão lucro na casa {nomeCasa(casa)} agora

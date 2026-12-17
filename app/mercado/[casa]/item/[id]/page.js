@@ -2,7 +2,7 @@
 // anúncios mais baratos, quanto você recebe vendendo, o item nas outras casas e o histórico por dia.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { consulta, CASAS, casaPorSlug, nomeCasa, num, horaBrasilia, haQuanto, wowhead } from "@/lib/mercado";
+import { consulta, CASAS, casaPorSlug, nomeCasa, num, horaBrasilia, haQuanto, wowhead, urlCasa } from "@/lib/mercado";
 import { Moeda, NomeItem, IconeItem, Variacao } from "@/components/mercado/Pecas";
 import GraficoItem from "@/components/mercado/GraficoItem";
 import FabricacaoItem from "@/components/mercado/FabricacaoItem";
@@ -99,7 +99,7 @@ export default async function PaginaItem({ params }) {
     <main className="mercado item-pagina">
       <section className="cabeca">
         <div className="wrap">
-          <p className="trilha"><Link href="/">WoW Meter</Link> › <Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › Item</p>
+          <p className="trilha"><Link href="/">WoW Meter</Link> › <Link href={urlCasa(casa)}>Mercado · {nomeCasa(casa)}</Link> › Item</p>
           <div className="item-topo">
             <span data-item={id}><IconeItem item={it} tam={56}/></span>
             <div>

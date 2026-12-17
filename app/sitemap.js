@@ -20,13 +20,13 @@ async function itensDaCasa(casaId) {
 export default async function sitemap() {
   const agora = new Date();
   const url = (caminho, prioridade, freq = "hourly") => ({ url: SITE + caminho, lastModified: agora, changeFrequency: freq, priority: prioridade });
-  const lista = [url("/", 1, "weekly")];
+  const lista = [url("/", 1), url("/combate", 0.6, "weekly")];   // a página inicial é o mercado da Horda
   const leveling = await consulta("professions?select=slug,profession_id&profession_id=not.in.(40,186)", { revalidar: 21600 })
     .then((r) => r.dados).catch(() => []);
   for (const casa of CASAS.filter((c) => c.principal)) {
     const base = `/mercado/${casa.slug}`;
     const principal = casa.slug === "horda";
-    lista.push(url(base, principal ? 0.9 : 0.8));
+    if (!principal) lista.push(url(base, 0.8));
     lista.push(url(`${base}/fabricacao`, principal ? 0.8 : 0.7));
     const profs = await resumoFabricacao(casa.id).catch(() => []);
     for (const p of profs) lista.push(url(`${base}/fabricacao/${p.slug}`, 0.7));

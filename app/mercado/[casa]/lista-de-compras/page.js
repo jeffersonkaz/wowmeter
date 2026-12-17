@@ -1,7 +1,7 @@
 // Lista de compras: soma os materiais das receitas escolhidas na página de fabricação (a lista fica no navegador).
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { casaPorSlug, nomeCasa, consulta } from "@/lib/mercado";
+import { casaPorSlug, nomeCasa, consulta, urlCasa } from "@/lib/mercado";
 import ListaCompras from "@/components/mercado/ListaCompras";
 import { meta } from "@/lib/seo";
 
@@ -25,7 +25,7 @@ export default async function Lista({ params }) {
     <main className="mercado fabricacao fab-faixa">
       <section className="cabeca">
         <div className="wrap">
-          <p className="trilha"><Link href={`/mercado/${casa.slug}`}>Mercado · {nomeCasa(casa)}</Link> › <Link href={`/mercado/${casa.slug}/fabricacao`}>Fabricação</Link> › Lista de compras</p>
+          <p className="trilha"><Link href={urlCasa(casa)}>Mercado · {nomeCasa(casa)}</Link> › <Link href={`/mercado/${casa.slug}/fabricacao`}>Fabricação</Link> › Lista de compras</p>
           <h1>Lista de compras</h1>
           <p className="intro-fab">Junte várias receitas numa lista só: os materiais são somados e precificados com os preços de agora da casa {nomeCasa(casa)}.
             Adicione receitas com o botão <b>+ lista</b> nas páginas de fabricação. A lista fica guardada neste navegador.</p>

@@ -69,15 +69,20 @@ export default async function PaginaItem({ params }) {
 
   // Horário de Brasília (UTC-3) em que o preço costuma estar mais alto e em que mais se vende (últimos 7 dias)
   const desde = horas.length ? horas[horas.length - 1].t - 7 * 864e5 : 0;
-  const porHora = Array.from({ length: 24 }, () => ({ soma: 0, n: 0, vend: 0, nv: 0 }));
+  const porHora = Array.from({ length: 24 }, () => ({ soma: 0, n: 0, vend: 0, nv: 0, mkt: 0, nm: 0 }));
   for (const x of horas) {
     if (x.t <= desde) continue;
     const h = (new Date(x.t).getUTCHours() + 21) % 24;
     if (x.min > 0) { porHora[h].soma += x.min; porHora[h].n++; }
     if (x.sold != null) { porHora[h].vend += x.sold; porHora[h].nv++; }
+    if (x.mkt > 0) { porHora[h].mkt += x.mkt; porHora[h].nm++; }
   }
   const mediaGeral = (() => { const v = porHora.filter((p) => p.n); return v.length ? v.reduce((s, p) => s + p.soma / p.n, 0) / v.length : 0; })();
-  const perfil = porHora.map((p, h) => ({ h, preco: p.n ? p.soma / p.n / mediaGeral - 1 : null, vend: p.nv ? p.vend / p.nv : null }));
+  const perfil = porHora.map((p, h) => ({
+    h, preco: p.n ? p.soma / p.n / mediaGeral - 1 : null, vend: p.nv ? p.vend / p.nv : null,
+    // (para a dica de cada hora)
+    min: p.n ? Math.round(p.soma / p.n) : null, mkt: p.nm ? Math.round(p.mkt / p.nm) : null, total: p.vend, dias: p.nv,
+  }));
   const vendMax = Math.max(0, ...perfil.map((p) => p.vend || 0));
   const temPerfil = perfil.filter((p) => p.preco != null).length >= 12;
 
@@ -138,14 +143,22 @@ export default async function PaginaItem({ params }) {
             <h2>Quando o preço sobe e quando mais se vende</h2>
             <div className="perfil" aria-label="Preço e vendas por hora do dia, horário de Brasília">
               {perfil.map((p) => (
-                <div key={p.h} className="hora" title={`${p.h}h: preço ${p.preco != null ? `${(p.preco * 100).toFixed(1)}% da média` : "sem dados"}, ${p.vend != null ? p.vend.toFixed(1) : "—"} vendidos por hora`}>
+                <div key={p.h} className={`hora${p.h % 24 < 2 ? " e24" : p.h % 24 > 21 ? " d24" : ""}${p.h % 12 < 2 ? " e12" : p.h % 12 > 9 ? " d12" : ""}`} tabIndex={0}>
                   <span className="barra-v" style={{ "--h": `${vendMax ? ((p.vend || 0) / vendMax) * 100 : 0}%` }}/>
                   <span className={`pp ${p.preco > 0.01 ? "sobe" : p.preco < -0.01 ? "desce" : ""}`}>{p.preco != null ? `${p.preco > 0 ? "+" : ""}${Math.round(p.preco * 100)}%` : "—"}</span>
                   <span className="hh">{String(p.h).padStart(2, "0")}h</span>
+                  <span className="dica" role="tooltip">
+                    <b>{String(p.h).padStart(2, "0")}h às {String((p.h + 1) % 24).padStart(2, "0")}h</b>
+                    <span><i>Menor preço</i><Moeda c={p.min}/></span>
+                    <span><i>Mercado</i><Moeda c={p.mkt}/></span>
+                    <span><i>Vendidos por dia</i>{p.vend != null ? p.vend.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}</span>
+                    <span><i>Total em {p.dias || 0} {p.dias === 1 ? "dia" : "dias"}</i>{p.dias ? num(Math.round(p.total)) : "—"}</span>
+                    {p.preco != null && <em className={p.preco > 0.01 ? "sobe" : p.preco < -0.01 ? "desce" : ""}>{Math.abs(p.preco) < 0.005 ? "Na média do dia" : `${Math.abs(p.preco * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% ${p.preco > 0 ? "acima" : "abaixo"} da média do dia`}</em>}
+                  </span>
                 </div>
               ))}
             </div>
-            <p className="nota">Barras: média de unidades vendidas naquela hora. Número: menor preço daquela hora comparado com a média do dia. Horário de Brasília, últimos 7 dias.</p>
+            <p className="nota">Barras: média de unidades vendidas naquela hora. Número: menor preço daquela hora comparado com a média do dia. Passe o mouse (ou toque) numa hora para ver o preço e as vendas. Horário de Brasília, últimos 7 dias.</p>
           </section>
         )}
 

@@ -275,15 +275,17 @@ table.receitas td:first-child{min-width:420px}
 .rec .cls{font-size:12px;color:var(--ink2)}
 .estrela{background:none;border:0;color:#5b4a33;font-size:16px;cursor:pointer;padding:0 2px;line-height:1}
 .estrela.on{color:var(--ouro)}
-.mats{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0 30px}
-.mats a{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);text-decoration:none}
+.mats{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0 30px}
+.mats a{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);text-decoration:none;white-space:nowrap}
 .mats a:hover span{text-decoration:underline}
 .mats a.sem-preco{opacity:.55}
 .mats .vend{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ouro)}
 .add-lista{background:none;border:1px solid var(--div);color:var(--ink2);font:12px var(--sans);padding:1px 8px;cursor:pointer}
 .add-lista:hover{color:var(--logo);border-color:#ab7833}
 .selo{display:inline-block;margin-left:6px;font:600 11px var(--sans);padding:0 5px;border:1px solid currentColor;border-radius:2px}
-.teto{margin-left:4px;font:500 11px var(--sans);color:#8c8c8c;white-space:nowrap}
+/* Perícia: só o número; o selo de chance (com a perícia preenchida) fica embaixo, para a coluna não alargar */
+table.receitas td.per{white-space:nowrap}
+table.receitas td.per .selo{display:table;margin:4px 0 0}
 .selo.certo{color:#ff9a3c}.selo.provavel{color:#f2d14e}.selo.raro{color:#7fc77a}.selo.cinza{color:#8c8c8c}
 .pos{color:var(--sobe)}.neg{color:var(--desce)}
 td .pos .moeda span,td .neg .moeda span{color:inherit}

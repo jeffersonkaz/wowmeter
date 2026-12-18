@@ -84,8 +84,8 @@ export default async function Profissao({ params, searchParams }) {
           pericia={sp.pericia ? String(sp.pericia) : ""}/>
 
         <p className="nota">Preços do retrato das {horaBrasilia(info?.snapshot_at)} (horário de Brasília). Materiais vendidos pelo vendedor de
-          profissão aparecem com um ponto dourado e custam o preço do vendedor. “Perícia até”: até que nível a receita ainda pode dar
-          ponto de perícia (dados do Wowhead). O teto é 300: “nunca fica cinza” quer dizer que ela dá ponto até o fim.</p>
+          profissão aparecem com um ponto dourado e custam o preço do vendedor. “Perícia”: até que nível a receita ainda pode dar
+          ponto de perícia (dados do Wowhead). O teto é 300: uma receita com 300 dá ponto até o fim.</p>
       </div>
     </main>
   );

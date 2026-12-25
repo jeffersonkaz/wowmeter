@@ -135,3 +135,61 @@ footer{padding:48px 0 40px;color:var(--ink2);font-size:13px}
 .colar{display:block;width:100%;box-sizing:border-box;margin:8px 0 14px;padding:12px 14px;min-height:96px;resize:vertical;font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--caixa);border:1px solid var(--bronze);border-radius:3px}
 .colar:focus-visible{outline:2px solid var(--logo);outline-offset:2px}
 #lutas .faixa{margin-top:0}
+
+/* Abas (mais de duas): quebram linha em telas estreitas */
+.abas{flex-wrap:wrap;border-bottom:1px solid rgba(119,84,43,.47);margin:-24px 0 32px}
+.painel>.faixa:first-child,.painel>.nota:first-child+.faixa{margin-top:0}
+td.esq,th.esq{text-align:left;white-space:normal}
+tr.clicavel{cursor:pointer}
+tr.clicavel:focus-visible{outline:2px solid var(--logo);outline-offset:-2px}
+tr.ativo td:first-child b{color:var(--logo)}
+
+/* Gráficos */
+.grafico{position:relative;background:var(--caixa);border:1px solid var(--bronze);padding:10px 8px 6px;margin-bottom:12px}
+.grafico svg{display:block;width:100%;height:auto;overflow:visible}
+.g-grade{stroke:rgba(167,120,62,.22);stroke-width:1}
+.g-rot{fill:var(--ink2);font:12px Arial,sans-serif}
+.g-cursor{stroke:rgba(255,225,163,.6);stroke-width:1}
+.g-marca line{stroke:var(--fail);stroke-width:1;stroke-dasharray:4 4;opacity:.8}
+.g-marca text{fill:var(--fail);font:11px Arial,sans-serif}
+.g-legenda{display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 8px 2px;font-size:13px;color:var(--ink2)}
+.g-legenda i,.g-tip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.g-tip{position:absolute;top:12px;min-width:170px;background:rgba(16,12,8,.94);border:1px solid var(--bronze);padding:6px 10px;font:12.5px/1.6 Arial,sans-serif;pointer-events:none;z-index:3}
+.g-tip b{color:var(--ouro)}
+
+/* Mortes */
+.morte{border:1px solid var(--bronze);background:var(--caixa);margin:0 0 18px}
+.morte.eu{border-color:var(--ouro2);box-shadow:0 0 0 1px rgba(237,188,104,.25)}
+.morte header{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:12px 14px;border-bottom:1px solid var(--div)}
+.morte header>b{font:700 17px var(--sans);color:var(--fail)}
+.morte header span{color:var(--ink2);font-size:14px}
+.morte header .final{color:var(--ink)}
+.morte .scroll{border:0}
+.t-morte td,.t-morte th{padding:7px 10px;font-size:14px}
+.t-morte th:first-child,.t-morte td:first-child{min-width:70px}
+tr.ev-cura td:nth-child(4){color:#7bd17b}
+tr.ev-escudo td:nth-child(4){color:#5fb3e6}
+tr.ev-dano td:nth-child(4){color:var(--fail)}
+.vida{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end;min-width:120px}
+.vida i{display:block;height:6px;background:#5fbf6a;min-width:1px;max-width:60px}
+
+/* Linha do tempo dos lançamentos */
+.linha-tempo{background:var(--caixa);border:1px solid var(--bronze);padding:10px 14px}
+.lt-linha{display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:center;min-height:30px;border-bottom:1px solid rgba(115,80,44,.25)}
+.lt-linha:last-child{border-bottom:0}
+.lt-nome{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+.lt-nome small{color:var(--ink2)}
+.lt-faixa{position:relative;height:22px}
+.lt-faixa i{position:absolute;top:3px;width:3px;height:16px;border-radius:1px;transform:translateX(-1px)}
+.lt-eixo .lt-faixa span{position:absolute;transform:translateX(-50%);font:11px Arial,sans-serif;color:var(--ink2)}
+@media(max-width:700px){.lt-linha{grid-template-columns:120px 1fr}}
+
+/* Ficha */
+ul.itens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0;border:1px solid var(--bronze);background:var(--caixa)}
+.item{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--div);border-right:1px solid var(--div)}
+.item .slot{font:700 11px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--ouro)}
+.item small{display:block;color:var(--ink2);font-size:12.5px;line-height:1.4}
+.auras-ini{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.aura-ico{position:relative;width:36px;height:36px}
+.aura-ico img,.aura-ico i{display:block;width:36px;height:36px;border-radius:3px;background:var(--caixa);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.aura-ico b{position:absolute;right:2px;bottom:0;font:700 12px Arial;color:#fff;text-shadow:0 0 2px #000}

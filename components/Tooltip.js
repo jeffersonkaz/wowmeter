@@ -1,7 +1,7 @@
 "use client";
 // Tooltip no estilo do Wowhead ao passar o mouse sobre uma habilidade.
 import { useEffect, useRef } from "react";
-import { lerMagia, ICONES } from "@/lib/wowhead";
+import { lerMagia, lerItem, ICONES } from "@/lib/wowhead";
 
 // Recria o HTML do tooltip do Wowhead só com tags e classes permitidas (nada de scripts, links ou atributos)
 const TAGS_OK = new Set(["TABLE", "TBODY", "TR", "TD", "TH", "B", "DIV", "SPAN", "BR", "SMALL"]);
@@ -32,15 +32,17 @@ export default function Tooltip() {
       tip.style.top = Math.max(8, y) + "px";
     };
     const entra = e => {
-      const hab = e.target.closest && e.target.closest(".hab[data-spell]");
+      const hab = e.target.closest && e.target.closest(".hab[data-spell], .hab[data-item]");
       if (!hab) return;
-      const d = lerMagia(hab.dataset.spell);
+      const d = hab.dataset.item ? lerItem(hab.dataset.item) : lerMagia(hab.dataset.spell);
       if (!d) return;
       tip.replaceChildren();
       const ico = document.createElement("div");
       ico.className = "tip-ico";
-      ico.style.backgroundImage = `url(${ICONES}/large/${d.icon}.jpg)`;
-      tip.appendChild(ico);
+      if (d.icon) {
+        ico.style.backgroundImage = `url(${ICONES}/large/${d.icon}.jpg)`;
+        tip.appendChild(ico);
+      }
       if (d.html) copiaSegura(new DOMParser().parseFromString(d.html, "text/html").body, tip);
       else { const b = document.createElement("b"); b.className = "whtt-name"; b.textContent = d.nome; tip.appendChild(b); }
       tip.style.display = "block";
@@ -48,7 +50,7 @@ export default function Tooltip() {
     };
     const move = e => { if (tip.style.display === "block") posicionar(e); };
     const sai = e => {
-      const hab = e.target.closest && e.target.closest(".hab[data-spell]");
+      const hab = e.target.closest && e.target.closest(".hab[data-spell], .hab[data-item]");
       if (hab && !hab.contains(e.relatedTarget)) tip.style.display = "none";
     };
     document.addEventListener("mouseover", entra);

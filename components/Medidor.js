@@ -1,27 +1,37 @@
 "use client";
-// O medidor: escolher ou arrastar o log, ler no navegador e mostrar as abas Dano e Cura.
+// O medidor: escolher ou arrastar o log, ler no navegador e mostrar as abas, por luta.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { novoEstado, feed } from "@/lib/parser";
-import { num, pct, fpct, nomeCurto, hora, totalDano, totalCura, curaBruta } from "@/lib/formato";
+import { novoEstado, feed, fecharLeitura, duracaoPara } from "@/lib/parser";
+import { num, pct, fpct, nomeCurto, hora, mmss, totalDano, totalCura, curaBruta } from "@/lib/formato";
+import PainelGrupo from "./PainelGrupo";
 import PainelDano from "./PainelDano";
 import PainelCura from "./PainelCura";
+import PainelRecebido from "./PainelRecebido";
+import PainelMortes from "./PainelMortes";
+import PainelAuras from "./PainelAuras";
+import PainelLancamentos from "./PainelLancamentos";
+import PainelFicha from "./PainelFicha";
 import Tooltip from "./Tooltip";
 
 const INICIAL = "Ou arraste o arquivo WoWCombatLog para qualquer lugar desta página.";
-const ABAS = ["dano", "cura"];
+const ABAS = ["grupo", "dano", "cura", "recebido", "mortes", "auras", "lancamentos", "ficha"];
+const NOMES_ABAS = { grupo: "Grupo", dano: "Dano", cura: "Cura", recebido: "Recebido", mortes: "Mortes", auras: "Auras", lancamentos: "Lançamentos", ficha: "Ficha" };
+const temAlgo = j => Object.keys(j.habs).length || Object.keys(j.curas).length || j.danoRecebido || j.nLancados;
+const rotuloLuta = l => `${hora(l.inicio)} · ${l.nome}${l.tentativa > 1 ? ` (${l.tentativa}ª)` : ""} · ${mmss(l.duracao)} · ${l.sucesso ? "morto" : l.sucesso === false ? "não matou" : "?"}`;
 const lerLocal = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const gravarLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 export default function Medidor() {
-  const [dados, setDados] = useState(null); // { est, jogadores }
+  const [dados, setDados] = useState(null); // { est }
   const [guid, setGuid] = useState("");
-  const [aba, setAba] = useState("dano");
+  const [chave, setChave] = useState("tudo");
+  const [aba, setAba] = useState("grupo");
   const [status, setStatus] = useState(INICIAL);
   const [sobre, setSobre] = useState(false);
   const [rotuloCopiar, setRotuloCopiar] = useState("Copiar resumo");
   const inputRef = useRef(null);
   const resultadoRef = useRef(null);
-  const abaRefs = { dano: useRef(null), cura: useRef(null) };
+  const abaRefs = useRef({});
   const temDados = useRef(false);
 
   const lerArquivo = useCallback(async file => {
@@ -48,11 +58,12 @@ export default function Medidor() {
         processa(await file.text());
       }
       if (buf) feed(est, buf);
+      fecharLeitura(est);
     } catch (e) {
       setStatus("Não consegui ler esse arquivo: " + e.message);
       return;
     }
-    const jogadores = Object.values(est.jogadores).filter(j => Object.keys(j.habs).length || Object.keys(j.curas).length);
+    const jogadores = Object.values(est.segs.tudo.jogadores).filter(j => Object.keys(j.habs).length || Object.keys(j.curas).length);
     if (!jogadores.length) {
       setStatus("Nenhum dano ou cura de jogador encontrado. É mesmo um WoWCombatLog do Forever, gravado com você jogando?");
       return;
@@ -60,17 +71,23 @@ export default function Medidor() {
     jogadores.sort((a, b) => (totalDano(b) + totalCura(b)) - (totalDano(a) + totalCura(a)));
     const salvo = lerLocal("relatorio-jogador");
     const escolhido = jogadores.find(j => nomeCurto(j.nome) === salvo) || jogadores[0];
-    // Aba inicial: a do link (#dano/#cura), senão a última usada, senão a que combina com o personagem
-    const pelaFuncao = totalCura(escolhido) > totalDano(escolhido) ? "cura" : "dano";
+    // Aba inicial: a do link (#dano/#cura...), senão a última usada, senão Grupo
     const doLink = ABAS.find(a => location.hash === "#" + a);
     const salva = ABAS.find(a => a === lerLocal("relatorio-aba"));
-    setStatus(file.name + " · " + num(est.linhas) + " eventos de combate");
-    setDados({ est, jogadores });
+    const lutas = est.lutas.length;
+    setStatus(`${file.name} · ${num(est.linhas)} eventos · ${lutas} ${lutas === 1 ? "luta contra chefe" : "lutas contra chefes"}${est.avancado ? " · registro avançado" : " · sem o registro avançado"}`);
+    setDados({ est });
+    setChave("tudo");
     setGuid(escolhido.guid);
-    setAba(doLink || salva || pelaFuncao);
+    setAba(doLink || salva || "grupo");
   }, []);
 
-  const j = dados ? dados.est.jogadores[guid] : null;
+  const est = dados ? dados.est : null;
+  const seg = est ? (est.segs[chave] || est.segs.tudo) : null;
+  const jogadoresSeg = seg ? Object.values(seg.jogadores).filter(temAlgo)
+    .sort((a, b) => (totalDano(b) + totalCura(b)) - (totalDano(a) + totalCura(a))) : [];
+  const j = seg ? (seg.jogadores[guid] || jogadoresSeg[0] || null) : null;
+  const luta = est ? est.lutas.find(l => l.chave === chave) || null : null;
   temDados.current = !!j;
 
   useEffect(() => { if (j) gravarLocal("relatorio-jogador", nomeCurto(j.nome)); }, [j]);
@@ -101,15 +118,30 @@ export default function Medidor() {
 
   function teclaAbas(e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const nova = aba === "dano" ? "cura" : "dano";
+    const i = ABAS.indexOf(aba);
+    const nova = ABAS[(i + (e.key === "ArrowRight" ? 1 : ABAS.length - 1)) % ABAS.length];
     setAba(nova);
-    abaRefs[nova].current?.focus();
+    abaRefs.current[nova]?.focus();
+  }
+
+  function escolher(g, novaAba) {
+    setGuid(g);
+    if (novaAba) setAba(novaAba);
+    resultadoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function copiarResumo() {
     if (!j) return;
-    const linhas = [`WoW Meter — ${nomeCurto(j.nome)} (${hora(j.inicio)} → ${hora(j.fim)})`];
-    if (aba === "cura") {
+    const titulo = luta ? rotuloLuta(luta) : seg.nome;
+    const linhas = [];
+    if (aba === "grupo") {
+      linhas.push(`WoW Meter — ${titulo}`);
+      for (const p of jogadoresSeg) {
+        const dur = duracaoPara(est, chave, p) || 0;
+        linhas.push(`${nomeCurto(p.nome)}: dano ${num(totalDano(p))}${dur ? ` (${num(totalDano(p) / dur)}/s)` : ""}, cura ${num(totalCura(p))}, mortes ${p.mortes}`);
+      }
+    } else if (aba === "cura") {
+      linhas.push(`WoW Meter — ${nomeCurto(j.nome)} · ${titulo}`);
       linhas.push(`Cura efetiva ${num(totalCura(j))} · overheal ${fpct(pct(curaBruta(j) - totalCura(j), curaBruta(j)))}`);
       for (const h of Object.values(j.curas).sort((a, b) => b.efetiva - a.efetiva)) {
         linhas.push(`${h.nome}: ${h.n} curas, crit ${fpct(pct(h.crit, h.n))}, overheal ${fpct(pct(h.overheal, h.total))}, efetiva ${num(h.efetiva)}`);
@@ -117,6 +149,7 @@ export default function Medidor() {
       const fontes = Object.values(j.fontesMana).sort((a, b) => b.total - a.total);
       if (fontes.length) linhas.push(`Mana recuperada ${num(j.mana)}: ` + fontes.map(m => `${m.nome} ${num(m.total)}`).join(", "));
     } else {
+      linhas.push(`WoW Meter — ${nomeCurto(j.nome)} · ${titulo}`);
       for (const h of Object.values(j.habs).sort((a, b) => b.dano - a.dano)) {
         linhas.push(`${h.nome}: ${h.tent} tent., crit ${fpct(pct(h.crit, h.acertos))}, errou ${fpct(pct(h.miss, h.tent))}, esquiva ${fpct(pct(h.dodge, h.tent))}, aparo ${fpct(pct(h.parry, h.tent))}, dano ${num(h.dano)}`);
       }
@@ -134,7 +167,7 @@ export default function Medidor() {
         <div className="wrap">
           <p className="chamada">Análise de combate</p>
           <h1>Relatório de combate</h1>
-          <p className="intro">Dano e cura de cada habilidade — crítico, erro, esquiva, aparo, glancing, bloqueio e overheal — lidos do log de combate do WoW Forever. O arquivo é lido no seu navegador e não sai do seu computador.</p>
+          <p className="intro">Cada luta contra chefe separada: o grupo lado a lado, dano e cura por habilidade, o que bateu em você, as mortes com a vida antes de cada golpe, buffs e debuffs, lançamentos e a ficha de cada um — lidos do log de combate do WoW Forever. O arquivo é lido no seu navegador e não sai do seu computador.</p>
           <div className="botoes">
             <button className={sobre ? "btn sobre" : "btn"} id="zona" type="button" onClick={() => inputRef.current?.click()}>
               Escolher arquivo de log <span aria-hidden="true">↗</span>
@@ -150,29 +183,38 @@ export default function Medidor() {
       {j && (
         <div className="wrap" id="resultado" ref={resultadoRef}>
           <div className="ctrl">
-            <div className="abas" role="tablist" aria-label="Tipo de análise" onKeyDown={teclaAbas}>
-              {ABAS.map(a => (
-                <button key={a} ref={abaRefs[a]} type="button" role="tab" id={`aba-${a}`} aria-controls={`painel-${a}`}
-                  aria-selected={aba === a} tabIndex={aba === a ? 0 : -1} onClick={() => setAba(a)}>
-                  {a === "dano" ? "Dano" : "Cura"}
-                </button>
-              ))}
-            </div>
             <div className="ctrl-dir">
+              <label htmlFor="luta">Luta</label>
+              <select id="luta" value={chave} onChange={e => setChave(e.target.value)}>
+                <option value="tudo">Tudo ({mmss(est.tFim || 0)})</option>
+                {est.lutas.length > 0 && <option value="trash">Fora dos chefes</option>}
+                {est.lutas.map(l => <option key={l.chave} value={l.chave}>{rotuloLuta(l)}</option>)}
+              </select>
               <label htmlFor="jogador">Personagem</label>
-              <select id="jogador" value={guid} onChange={e => setGuid(e.target.value)}>
-                {dados.jogadores.map(p => <option key={p.guid} value={p.guid}>{nomeCurto(p.nome)}</option>)}
+              <select id="jogador" value={j.guid} onChange={e => setGuid(e.target.value)}>
+                {jogadoresSeg.map(p => <option key={p.guid} value={p.guid}>{nomeCurto(p.nome)}</option>)}
               </select>
               <button className="btn sec" id="copiar" type="button" onClick={copiarResumo}>{rotuloCopiar}</button>
-              <span className="periodo" id="periodo">{hora(j.inicio)} → {hora(j.fim)}</span>
             </div>
           </div>
-
-          <div id="painel-dano" role="tabpanel" aria-labelledby="aba-dano" hidden={aba !== "dano"}>
-            <PainelDano j={j}/>
+          <div className="abas" role="tablist" aria-label="Tipo de análise" onKeyDown={teclaAbas}>
+            {ABAS.map(a => (
+              <button key={a} ref={el => { abaRefs.current[a] = el; }} type="button" role="tab" id={`aba-${a}`} aria-controls={`painel-${a}`}
+                aria-selected={aba === a} tabIndex={aba === a ? 0 : -1} onClick={() => setAba(a)}>
+                {NOMES_ABAS[a]}
+              </button>
+            ))}
           </div>
-          <div id="painel-cura" role="tabpanel" aria-labelledby="aba-cura" hidden={aba !== "cura"}>
-            <PainelCura j={j}/>
+
+          <div id={`painel-${aba}`} role="tabpanel" aria-labelledby={`aba-${aba}`} className="painel">
+            {aba === "grupo" && <PainelGrupo est={est} chave={chave} luta={luta} jogadores={jogadoresSeg} guid={j.guid} onEscolher={escolher}/>}
+            {aba === "dano" && <PainelDano est={est} chave={chave} luta={luta} j={j}/>}
+            {aba === "cura" && <PainelCura est={est} chave={chave} luta={luta} j={j}/>}
+            {aba === "recebido" && <PainelRecebido est={est} chave={chave} j={j}/>}
+            {aba === "mortes" && <PainelMortes est={est} chave={chave} guid={j.guid}/>}
+            {aba === "auras" && <PainelAuras est={est} chave={chave} luta={luta} j={j}/>}
+            {aba === "lancamentos" && <PainelLancamentos est={est} chave={chave} luta={luta} j={j}/>}
+            {aba === "ficha" && <PainelFicha est={est} luta={luta} j={j}/>}
           </div>
         </div>
       )}

@@ -1,7 +1,9 @@
 "use client";
-import { num, pct, fpct, nomeCurto, minutos, totalCura, curaBruta } from "@/lib/formato";
+import { num, pct, fpct, nomeCurto, minutos, mmss, totalCura, curaBruta, suavizar } from "@/lib/formato";
+import { duracaoPara } from "@/lib/parser";
 import { useCor, CelulaNome } from "./Magia";
 import { Fig, Composicao, Cabeca, BarraCrit } from "./Pecas";
+import Grafico from "./Grafico";
 
 const altoOverheal = v => v !== null && v >= 30 ? "f" : undefined;
 
@@ -54,7 +56,14 @@ function LinhaMana({ m, total, maior, euGuid }) {
   );
 }
 
-export default function PainelCura({ j }) {
+export default function PainelCura({ est, chave, luta, j }) {
+  const dur = duracaoPara(est, chave, j);
+  const sr = luta ? est.series[luta.chave] : null;
+  const curaSeg = sr ? (sr.cura[j.guid] || []) : [];
+  const mana = sr ? (sr.mana[j.guid] || []) : [];
+  const manaPts = mana.map(([x, v, m]) => [x, m ? 100 * v / m : 0]);
+  const manaMin = manaPts.length ? manaPts.reduce((a, p) => p[1] < a[1] ? p : a, manaPts[0]) : null;
+  const marcas = luta ? est.mortes.filter(m => m.luta === luta.chave).map(m => ({ x: m.t - luta.t0, rotulo: "✝ " + nomeCurto(m.nome) })) : [];
   const curas = Object.values(j.curas).sort((a, b) => b.efetiva - a.efetiva);
   const total = totalCura(j), bruta = curaBruta(j);
   const vazio = !curas.length;
@@ -69,11 +78,23 @@ export default function PainelCura({ j }) {
       {!vazio && <>
         <dl className="faixa" id="figsCura">
           <Fig rotulo="Cura efetiva" valor={num(total)} detalhe={`de ${num(bruta)} curados no total`}/>
-          <Fig rotulo="Cura por segundo" valor={j.ativo ? num(total / j.ativo) : "—"} detalhe={`em ${minutos(j.ativo)} de combate`}/>
+          <Fig rotulo="Cura por segundo" valor={dur ? num(total / dur) : "—"} detalhe={luta ? `nos ${mmss(dur)} da luta` : `em ${minutos(j.ativo)} de combate`}/>
           <Fig rotulo="Overheal" valor={fpct(pct(overTotal, bruta))} detalhe={`${num(overTotal)} de cura desperdiçada`}/>
           <Fig rotulo="Crítico de cura" valor={fpct(pct(nCrit, nCuras))} detalhe={`${num(nCuras)} curas`}/>
           <Fig rotulo="Mana recuperada" valor={num(j.mana)} detalhe={j.manaPerdida ? `${num(j.manaPerdida)} desperdiçada (mana cheia)` : "por totens, talentos e efeitos"}/>
         </dl>
+
+        {luta && (curaSeg.length > 1 || manaPts.length > 1) && (
+          <section className="sec">
+            <p className="chamada">Ao longo da luta</p>
+            <h2>Cura e mana</h2>
+            {curaSeg.length > 1 && <Grafico series={[{ nome: "Cura por segundo", cor: "#7bd17b", pts: suavizar(curaSeg, 5) }]}
+              xMax={luta.duracao} fmtY={v => num(v)} marcas={marcas} altura={200} rotulo="Sua cura por segundo durante a luta"/>}
+            {manaPts.length > 1 && <Grafico series={[{ nome: "Mana", cor: "#5fb3e6", pts: manaPts }]} xMax={luta.duracao} yMax={100}
+              fmtY={v => `${Math.round(v)}%`} marcas={marcas} altura={180} degrau rotulo="Sua mana durante a luta"/>}
+            <p className="nota">Cura: média dos últimos 5 segundos, com os escudos. {manaMin ? `Mana mais baixa: ${Math.round(manaMin[1])}% aos ${mmss(manaMin[0])}.` : ""} A mana vem do registro avançado.</p>
+          </section>
+        )}
 
         <section className="sec" id="origem-cura">
           <p className="chamada">Divisão da cura</p>

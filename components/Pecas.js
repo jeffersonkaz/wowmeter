@@ -42,8 +42,9 @@ export function Composicao({ itens, valorDe, total, rotulo }) {
   );
 }
 
-export function Cabeca({ colunas }) {
-  return <thead><tr>{colunas.map(c => <th key={c}>{c}</th>)}</tr></thead>;
+// esq: índices das colunas de texto (o título fica à esquerda, como o conteúdo)
+export function Cabeca({ colunas, esq = [] }) {
+  return <thead><tr>{colunas.map((c, i) => <th key={c} className={esq.includes(i) ? "esq" : undefined}>{c}</th>)}</tr></thead>;
 }
 
 // Barrinha amarela do crítico ao lado da porcentagem

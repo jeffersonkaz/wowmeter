@@ -271,3 +271,9 @@ tbody tr.lin.grupo:hover{background:linear-gradient(90deg,color-mix(in srgb,var(
 tbody tr.lin.grupo td{padding-top:6px;padding-bottom:6px;vertical-align:middle}
 .jog{vertical-align:middle}
 tbody tr.lin.grupo .ico-classe{width:20px;height:20px}
+/* Relatório de combate: linhas das tabelas mais estreitas */
+.painel tbody td{padding-top:5px;padding-bottom:5px;line-height:1.35;vertical-align:middle}
+.painel .hab{gap:10px}
+.painel .ico{width:28px;height:28px}
+.painel .ico svg{width:17px;height:17px}
+.painel .ico img{width:28px;height:28px}

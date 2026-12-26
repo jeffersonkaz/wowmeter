@@ -417,7 +417,7 @@ export function lerDicaWowhead(id, en, pt) {
   };
 }
 
-async function itemWowhead(id) {
+export async function itemWowhead(id) {
   const en = await dicaWowhead(id, 0);
   if (!en) return null;
   const pt = await dicaWowhead(id, 8);
@@ -458,7 +458,10 @@ async function repararItens(tok, limite = REPARO_ITENS) {
     if (r.recipe_item) daReceita.add(r.recipe_item);
     for (const g of r.reagents || []) if (g && g.id) daReceita.add(g.id);
   }
-  novos.sort((a, b) => (daReceita.has(b) - daReceita.has(a)) || b - a);
+  // itens das receitas que nem estão na tabela (o coletor de receitas não grava o que a Blizzard não conhece)
+  const naTabela = new Set((await selectAll("items?select=item_id")).map((r) => r.item_id));
+  for (const id of daReceita) if (!naTabela.has(id)) novos.push(id);
+  novos.sort((a, b) => (naTabela.has(a) - naTabela.has(b)) || (daReceita.has(b) - daReceita.has(a)) || b - a);
   let fila = novos.slice(0, limite);
   if (fila.length < limite) {
     const velhos = await selectAll(`items?select=item_id&fonte=in.(wowhead,nenhuma)&updated_at=lt.${encodeURIComponent(semana)}&order=updated_at.asc`);
@@ -478,7 +481,7 @@ async function repararItens(tok, limite = REPARO_ITENS) {
   }
   if (DRY) log("exemplos:", JSON.stringify(rows.slice(0, 3)));
   else if (rows.length) await upsert("items", rows, "item_id");
-  log(`itens sem dados: ${fila.length} tentados (${novos.length} marcados sem fonte) · ${bl} na Blizzard, ${wh} no Wowhead, ${nada} em nenhum`);
+  log(`itens sem dados: ${fila.length} tentados (${novos.length} sem dados ou fora da tabela) · ${bl} na Blizzard, ${wh} no Wowhead, ${nada} em nenhum`);
 }
 
 async function fetchItems(ids, tok) {

@@ -4,7 +4,7 @@
 // e completa os dados dos reagentes (nome, ícone, preço no vendedor) na tabela items.
 // Roda uma vez por semana (as receitas quase não mudam). Mesmas variáveis de ambiente do coletar.mjs.
 import { readFile } from "node:fs/promises";
-import { token, blizzard, upsert, selectAll, STATIC } from "./coletar.mjs";
+import { token, blizzard, upsert, selectAll, STATIC, itemWowhead } from "./coletar.mjs";
 
 const env = process.env;
 const DRY = env.DRY_RUN === "1";
@@ -118,7 +118,8 @@ async function main() {
   const faltam = [...precisa].filter((id) => !ja.has(id));
   const itens = (await emLotes(faltam, 10, async (id) => {
     const j = await get(`/data/wow/item/${id}`, tok);
-    if (!j) return null;
+    // item novo que a API ainda não publica: dados do Wowhead do Forever (a coleta de hora em hora tenta a Blizzard de novo toda semana)
+    if (!j) return itemWowhead(id).catch(() => null);
     const m = await get(`/data/wow/media/item/${id}`, tok);
     return { item_id: id, name_en: loc(j.name, "en_US"), name_pt: loc(j.name, "pt_BR"), quality: j.quality?.type || null,
       class_id: j.item_class?.id ?? null, subclass_id: j.item_subclass?.id ?? null, class_name: loc(j.item_class?.name, "pt_BR"),

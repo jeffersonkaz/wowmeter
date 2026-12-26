@@ -396,14 +396,17 @@ export function lerDicaWowhead(id, en, pt) {
   const html = String(en.tooltip || "");
   const n = (re) => { const m = html.match(re); return m ? Number(m[1]) : null; };
   const sc = html.match(/scstart(\d+):(\d+)/);
-  const classe = sc ? Number(sc[1]) : 15;
+  // receitas não trazem "scstart" na dica: o nome diz ("Recipe:", "Pattern:", "Plans:"...)
+  const ehReceita = /^(Recipe|Pattern|Plans|Schematic|Formula|Manual|Design|Technique):/.test(String(en.name));
+  const classe = sc ? Number(sc[1]) : ehReceita ? 9 : 15;
   const venda = html.match(/whtt-sellprice[\s\S]*?<\/div>/);
   let sell = null;
   if (venda) {
     const v = (k) => Number((venda[0].match(new RegExp(`money${k}">(\\d+)`)) || [])[1] || 0);
     sell = v("gold") * 10000 + v("silver") * 100 + v("copper");
   }
-  const ptNome = pt && pt.name && pt.name !== en.name ? String(pt.name) : null;
+  // sem tradução o Wowhead devolve o nome em inglês entre colchetes
+  const ptNome = pt && pt.name && pt.name !== en.name && !/^\[.*\]$/.test(pt.name) ? String(pt.name) : null;
   return {
     item_id: id, name_en: String(en.name), name_pt: ptNome, quality: QUALIDADES[Number(en.quality)] || null,
     class_id: classe, subclass_id: sc ? Number(sc[2]) : null, class_name: CLASSES_PT[classe] || null,

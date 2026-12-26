@@ -5,6 +5,8 @@ import { num, nomeCurto, mmss, minutos, totalDano, totalCura, suavizar, CORES } 
 import { duracaoPara } from "@/lib/parser";
 import { Fig, Cabeca } from "./Pecas";
 import Grafico from "./Grafico";
+import IconeClasse from "./IconeClasse";
+import { CORES_CLASSES } from "@/lib/classes";
 
 const COLUNAS = ["Jogador", "Dano", "Dano/s", "Cura", "Cura/s", "Recebido", "Mortes", "Interrupções", "Dissipações"];
 
@@ -13,10 +15,10 @@ function Linha({ p, est, chave, maior, onEscolher, ativo }) {
   const dur = duracaoPara(est, chave, p) || 0;
   const w = maior ? Math.max(1, 100 * Math.max(dano, cura) / maior) : 0;
   return (
-    <tr className={"lin clicavel" + (ativo ? " ativo" : "")} style={{ "--c": "var(--ouro)", "--w": `${w.toFixed(1)}%` }}
+    <tr className={"lin clicavel grupo" + (ativo ? " ativo" : "")} style={{ "--c": CORES_CLASSES[est.classes[p.guid]] || "var(--ouro)", "--w": `${w.toFixed(1)}%` }}
       onClick={() => onEscolher(p.guid, dano >= cura ? "dano" : "cura")} tabIndex={0}
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onEscolher(p.guid, dano >= cura ? "dano" : "cura"); } }}>
-      <td><b>{nomeCurto(p.nome)}</b></td>
+      <td><span className="jog"><IconeClasse classe={est.classes[p.guid]} spec={est.specs[p.guid]}/><b>{nomeCurto(p.nome)}</b></span></td>
       <td>{num(dano)}</td>
       <td>{dur ? num(dano / dur) : "—"}</td>
       <td>{num(cura)}</td>

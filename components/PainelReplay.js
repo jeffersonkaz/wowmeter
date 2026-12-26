@@ -3,7 +3,8 @@
 // Só para chefes de dungeons e raids. Fundo em grade (a imagem do mapa vem depois).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mmss, nomeCurto, num } from "@/lib/formato";
-import { CORES_CLASSES, NOMES_CLASSES, iconeClasse, iconeSpec } from "@/lib/classes";
+import { CORES_CLASSES } from "@/lib/classes";
+import IconeClasse, { rotuloSpec } from "./IconeClasse";
 import { IconeChip } from "./Magia";
 
 const VELOCIDADES = [0.5, 1, 2, 4];
@@ -115,18 +116,6 @@ function corVida(v) {
   if (v > 60) return "#5fcf6b";
   if (v > 30) return "#e8c547";
   return "#e2533f";
-}
-
-// Ícone da spec (ou da classe, quando a spec não deu para saber); até carregar fica um quadradinho na cor da classe
-const rotuloSpec = (spec, classe) => [spec && spec.nome, NOMES_CLASSES[classe]].filter(Boolean).join(" · ");
-function IconeClasse({ classe, spec, cor }) {
-  const src = spec ? iconeSpec(spec) : iconeClasse(classe);
-  const [ok, setOk] = useState(false);
-  return (
-    <b className={"rp-classe" + (ok ? " img" : "")} style={{ background: cor }} title={rotuloSpec(spec, classe) || undefined}>
-      {src && <img src={src} alt="" onLoad={() => setOk(true)} onError={() => setOk(false)}/>}
-    </b>
-  );
 }
 
 // ---------- componente
@@ -485,7 +474,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
               {linhasMedidor.map((m, i) => (
                 <li key={m.guid} className={(m.guid === guid ? "eu " : "") + (foco && foco !== m.guid ? "apagado" : "")}>
                   <i style={{ width: `${100 * m.total / topoMedidor}%`, background: m.cor }}/>
-                  <IconeClasse classe={m.classe} spec={m.spec} cor={m.cor}/>
+                  <IconeClasse classe={m.classe} spec={m.spec} cor={m.cor} className="rp-classe"/>
                   <span className="n">{i + 1}. {m.nome}</span>
                   <span className="v">{num(m.total)} <small>({num(m.total / Math.max(1, t))}/s)</small></span>
                 </li>

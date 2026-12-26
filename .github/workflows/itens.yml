@@ -12,6 +12,10 @@ on:
         description: "Só testar (não grava no Supabase)"
         type: boolean
         default: false
+      nenhuma:
+        description: "Tentar de novo agora os que nenhuma fonte conhecia"
+        type: boolean
+        default: false
 
 jobs:
   itens:
@@ -31,4 +35,5 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           SO_REPARAR: "1"
           REPARO_ITENS: ${{ inputs.limite }}
+          TENTAR_NENHUMA: ${{ inputs.nenhuma && '1' || '0' }}
         run: node coletor/coletar.mjs

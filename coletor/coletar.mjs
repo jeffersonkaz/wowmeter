@@ -377,10 +377,10 @@ const CLASSES_PT = { 0: "Consumível", 1: "Recipiente", 2: "Arma", 3: "Gema", 4:
   7: "Mercadorias", 8: "Aprimoramento", 9: "Receita", 11: "Aljava", 12: "Missão", 13: "Chave", 15: "Diversos", 16: "Glifo", 19: "Profissão" };
 const QUALIDADES = ["POOR", "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "ARTIFACT", "HEIRLOOM"];
 
-async function dicaWowhead(id, locale) {
+async function dicaWowhead(id, locale, dataEnv = 16) {
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     try {
-      const r = await fetch(`https://nether.wowhead.com/tooltip/item/${id}?dataEnv=16&locale=${locale}`,
+      const r = await fetch(`https://nether.wowhead.com/tooltip/item/${id}?dataEnv=${dataEnv}&locale=${locale}`,
         { headers: { "user-agent": "wowmeter.com.br (coletor do mercado)" } });
       if (r.status === 404) return null;
       if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 1500 * (tentativa + 1))); continue; }
@@ -417,11 +417,16 @@ export function lerDicaWowhead(id, en, pt) {
   };
 }
 
+// Primeiro o Wowhead do Forever (16); senão as versões Classic do Wowhead (14 e 4), que têm itens que as
+// receitas do Forever citam mas o Forever ainda não publica (o mesmo item, com o mesmo ícone)
 export async function itemWowhead(id) {
-  const en = await dicaWowhead(id, 0);
-  if (!en) return null;
-  const pt = await dicaWowhead(id, 8);
-  return lerDicaWowhead(id, en, pt);
+  for (const dataEnv of [16, 14, 4]) {
+    const en = await dicaWowhead(id, 0, dataEnv);
+    if (!en) continue;
+    const pt = await dicaWowhead(id, 8, dataEnv);
+    return lerDicaWowhead(id, en, pt);
+  }
+  return null;
 }
 
 async function itemInfo(id, tok) {
@@ -451,7 +456,7 @@ async function itemInfo(id, tok) {
 async function repararItens(tok, limite = REPARO_ITENS) {
   if (!limite || !tok) return;
   const semana = new Date(Date.now() - 7 * DAY).toISOString();
-  const novos = (await selectAll("items?select=item_id&class_id=eq.-1&fonte=is.null")).map((r) => r.item_id);
+  const novos = (await selectAll(`items?select=item_id&class_id=eq.-1&or=(fonte.is.null${env.TENTAR_NENHUMA === "1" ? ",fonte.eq.nenhuma" : ""})`)).map((r) => r.item_id);
   const daReceita = new Set();
   for (const r of await selectAll("recipes?select=crafted_item_id,recipe_item,reagents")) {
     if (r.crafted_item_id) daReceita.add(r.crafted_item_id);

@@ -73,3 +73,8 @@ do $$ begin
   create policy "leitura publica" on items        for select using (true);
   create policy "leitura publica" on ah_index     for select using (true);
 exception when duplicate_object then null; end $$;
+
+-- De onde vieram os dados do item: blizzard (API oficial), wowhead (reserva para os itens novos do Forever
+-- que a API ainda não publica) ou nenhuma. Os de wowhead/nenhuma voltam à Blizzard uma vez por semana.
+alter table items add column if not exists fonte text;
+create index if not exists items_fonte_idx on items (fonte, updated_at) where fonte in ('wowhead', 'nenhuma');

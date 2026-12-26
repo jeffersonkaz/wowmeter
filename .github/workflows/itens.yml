@@ -1,0 +1,34 @@
+# WoW Meter · consertar itens sem dados (os que a API da Blizzard não publica: dados do Wowhead do Forever).
+# A coleta de hora em hora já faz isso aos poucos; este workflow serve para consertar muitos de uma vez.
+name: Itens sem dados
+
+on:
+  workflow_dispatch:
+    inputs:
+      limite:
+        description: "Quantos itens tentar"
+        default: "4000"
+      dry_run:
+        description: "Só testar (não grava no Supabase)"
+        type: boolean
+        default: false
+
+jobs:
+  itens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Consertar itens sem dados
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          SO_REPARAR: "1"
+          REPARO_ITENS: ${{ inputs.limite }}
+        run: node coletor/coletar.mjs

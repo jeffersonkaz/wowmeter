@@ -23,6 +23,8 @@
 //   DRY_RUN=1     não grava no Supabase, só mostra o resumo
 //   INPUT_DIR     pasta com <casa>.json salvos, para testar sem chamar a Blizzard
 //   ITEM_BUDGET   quantos itens novos buscar dados por execução (padrão 800)
+//   REPARO_ITENS  quantos itens sem dados (que a Blizzard não conhece) tentar consertar por execução (padrão 300)
+//   SO_REPARAR=1  só consertar itens sem dados (sem coletar o leilão)
 //
 // Regras da API da Blizzard seguidas aqui: nada guardado por mais de 30 dias; uso gratuito; crédito
 // "Auction data from Blizzard Entertainment's Game Data API" onde os preços aparecerem.
@@ -39,6 +41,7 @@ const HOUSES = (env.HOUSES || Object.keys(RULESET_OF).join(",")).split(",").map(
 const DRY = env.DRY_RUN === "1";
 const STATE_DIR = env.STATE_DIR || "state";
 const ITEM_BUDGET = Number(env.ITEM_BUDGET || 3000);
+const REPARO_ITENS = Number(env.REPARO_ITENS ?? 300);
 const KEEP_HOURLY_DAYS = 14, KEEP_DAILY_DAYS = 30, KEEP_INDEX_DAYS = 30;
 const JUMP = 1.5, LEVELS = 15;
 const HOUR = 3600e3, DAY = 86400e3;
@@ -368,11 +371,63 @@ async function collect(house, tok) {
 
 const loc = (v, k) => (v && typeof v === "object" ? v[k] || v.en_US || null : v || null);
 
+// Reserva: o Wowhead do Forever (dataEnv 16) já tem muitos itens novos que a API da Blizzard ainda não publica.
+// A dica do item traz nome, qualidade, ícone, classe e subclasse ("scstart4:2"), nível, nível exigido e preço de venda.
+const CLASSES_PT = { 0: "Consumível", 1: "Recipiente", 2: "Arma", 3: "Gema", 4: "Armadura", 5: "Reagente", 6: "Projétil",
+  7: "Mercadorias", 8: "Aprimoramento", 9: "Receita", 11: "Aljava", 12: "Missão", 13: "Chave", 15: "Diversos", 16: "Glifo", 19: "Profissão" };
+const QUALIDADES = ["POOR", "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "ARTIFACT", "HEIRLOOM"];
+
+async function dicaWowhead(id, locale) {
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    try {
+      const r = await fetch(`https://nether.wowhead.com/tooltip/item/${id}?dataEnv=16&locale=${locale}`,
+        { headers: { "user-agent": "wowmeter.com.br (coletor do mercado)" } });
+      if (r.status === 404) return null;
+      if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 1500 * (tentativa + 1))); continue; }
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j && j.name ? j : null;
+    } catch { await new Promise((ok) => setTimeout(ok, 1000)); }
+  }
+  return null;
+}
+
+export function lerDicaWowhead(id, en, pt) {
+  const html = String(en.tooltip || "");
+  const n = (re) => { const m = html.match(re); return m ? Number(m[1]) : null; };
+  const sc = html.match(/scstart(\d+):(\d+)/);
+  const classe = sc ? Number(sc[1]) : 15;
+  const venda = html.match(/whtt-sellprice[\s\S]*?<\/div>/);
+  let sell = null;
+  if (venda) {
+    const v = (k) => Number((venda[0].match(new RegExp(`money${k}">(\\d+)`)) || [])[1] || 0);
+    sell = v("gold") * 10000 + v("silver") * 100 + v("copper");
+  }
+  const ptNome = pt && pt.name && pt.name !== en.name ? String(pt.name) : null;
+  return {
+    item_id: id, name_en: String(en.name), name_pt: ptNome, quality: QUALIDADES[Number(en.quality)] || null,
+    class_id: classe, subclass_id: sc ? Number(sc[2]) : null, class_name: CLASSES_PT[classe] || null,
+    item_level: n(/Item Level (?:<!--ilvl-->)?(\d+)/), req_level: n(/Requires Level (?:<!--rlvl-->)?(\d+)/),
+    sell_price: sell, purchase_price: null, stack: n(/Max Stack: ?(\d+)/),
+    icon: /^[a-z0-9_]+$/i.test(en.icon || "") ? String(en.icon).toLowerCase() : null,
+    fonte: "wowhead", updated_at: new Date().toISOString(),
+  };
+}
+
+async function itemWowhead(id) {
+  const en = await dicaWowhead(id, 0);
+  if (!en) return null;
+  const pt = await dicaWowhead(id, 8);
+  return lerDicaWowhead(id, en, pt);
+}
+
 async function itemInfo(id, tok) {
   const it = await blizzard(`/data/wow/item/${id}`, tok, { ns: STATIC, locale: null });
-  // item que a API não conhece: marcado (classe -1) para não ser buscado de novo a cada hora
-  if (it.error === 404) return { item_id: id, name_en: null, name_pt: null, quality: null, class_id: -1, subclass_id: null,
-    class_name: null, item_level: null, req_level: null, sell_price: null, purchase_price: null, stack: null, icon: null, updated_at: new Date().toISOString() };
+  // item que a API não conhece: vem do Wowhead; se nem ele conhece, fica marcado (classe -1) para não ser
+  // buscado de novo a cada hora (os dois são tentados de novo uma vez por semana, em repararItens)
+  if (it.error === 404) return (await itemWowhead(id)) || { item_id: id, name_en: null, name_pt: null, quality: null, class_id: -1,
+    subclass_id: null, class_name: null, item_level: null, req_level: null, sell_price: null, purchase_price: null, stack: null,
+    icon: null, fonte: "nenhuma", updated_at: new Date().toISOString() };
   if (!it.data) return null;
   const j = it.data;
   let icon = null;
@@ -383,8 +438,44 @@ async function itemInfo(id, tok) {
     item_id: id, name_en: loc(j.name, "en_US"), name_pt: loc(j.name, "pt_BR"), quality: j.quality?.type || null,
     class_id: j.item_class?.id ?? null, subclass_id: j.item_subclass?.id ?? null, class_name: loc(j.item_class?.name, "pt_BR"),
     item_level: j.level ?? null, req_level: j.required_level ?? null, sell_price: j.sell_price ?? null,
-    purchase_price: j.purchase_price ?? 0, stack: j.max_count ?? null, icon, updated_at: new Date().toISOString(),
+    purchase_price: j.purchase_price ?? 0, stack: j.max_count ?? null, icon, fonte: "blizzard", updated_at: new Date().toISOString(),
   };
+}
+
+// Itens sem dados: os que a API da Blizzard não conhecia antes da reserva do Wowhead existir (classe -1, sem fonte),
+// primeiro os das receitas; depois, uma vez por semana, os que vieram do Wowhead ou de ninguém voltam à Blizzard,
+// que costuma publicar o conteúdo novo do Forever algum tempo depois.
+async function repararItens(tok, limite = REPARO_ITENS) {
+  if (!limite || !tok) return;
+  const semana = new Date(Date.now() - 7 * DAY).toISOString();
+  const novos = (await selectAll("items?select=item_id&class_id=eq.-1&fonte=is.null")).map((r) => r.item_id);
+  const daReceita = new Set();
+  for (const r of await selectAll("recipes?select=crafted_item_id,recipe_item,reagents")) {
+    if (r.crafted_item_id) daReceita.add(r.crafted_item_id);
+    if (r.recipe_item) daReceita.add(r.recipe_item);
+    for (const g of r.reagents || []) if (g && g.id) daReceita.add(g.id);
+  }
+  novos.sort((a, b) => (daReceita.has(b) - daReceita.has(a)) || b - a);
+  let fila = novos.slice(0, limite);
+  if (fila.length < limite) {
+    const velhos = await selectAll(`items?select=item_id&fonte=in.(wowhead,nenhuma)&updated_at=lt.${encodeURIComponent(semana)}&order=updated_at.asc`);
+    fila = fila.concat(velhos.slice(0, limite - fila.length).map((r) => r.item_id));
+  }
+  if (!fila.length) { log("itens sem dados: nada para consertar"); return; }
+  const rows = [];
+  let wh = 0, bl = 0, nada = 0;
+  for (let i = 0; i < fila.length; i += 5) {
+    const got = await Promise.all(fila.slice(i, i + 5).map((id) => itemInfo(id, tok).catch(() => null)));
+    for (const r of got) {
+      if (!r) continue;
+      if (r.fonte === "wowhead") wh++; else if (r.fonte === "blizzard") bl++; else nada++;
+      rows.push(r);
+    }
+    if (!DRY && rows.length >= 200) await upsert("items", rows.splice(0), "item_id");
+  }
+  if (DRY) log("exemplos:", JSON.stringify(rows.slice(0, 3)));
+  else if (rows.length) await upsert("items", rows, "item_id");
+  log(`itens sem dados: ${fila.length} tentados (${novos.length} marcados sem fonte) · ${bl} na Blizzard, ${wh} no Wowhead, ${nada} em nenhum`);
 }
 
 async function fetchItems(ids, tok) {
@@ -408,6 +499,7 @@ const AGUARDAR_MIN = Number(env.AGUARDAR_MIN || 0);
 async function main() {
   if (!DRY && (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)) throw new Error("Faltam SUPABASE_URL e SUPABASE_SERVICE_KEY (ou use DRY_RUN=1).");
   let tok = env.INPUT_DIR ? null : await token();
+  if (env.SO_REPARAR === "1") { await repararItens(tok); return; }
   const ids = new Set();
   const limite = Date.now() + AGUARDAR_MIN * 60e3;
   let pendentes = [...HOUSES];
@@ -436,6 +528,7 @@ async function main() {
     await sb(`ah_daily?day=lt.${dayKey(now - KEEP_DAILY_DAYS * DAY)}`, { method: "DELETE", prefer: "return=minimal" });
     await sb(`ah_index?slot=lt.${encodeURIComponent(new Date(now - KEEP_INDEX_DAYS * DAY).toISOString())}`, { method: "DELETE", prefer: "return=minimal" });
     if (tok && ids.size) await fetchItems(ids, tok).catch((e) => log(`itens: ${e.message}`));
+    await repararItens(tok).catch((e) => log(`itens sem dados: ${e.message}`));
   }
 }
 

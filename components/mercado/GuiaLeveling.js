@@ -3,11 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Moeda } from "@/components/mercado/Pecas";
-import { iconeLongo, QUALIDADE } from "@/lib/mercado";
+import { QUALIDADE } from "@/lib/mercado";
+import IconeReceita from "@/components/mercado/IconeReceita";
 import { caminho } from "@/lib/leveling";
 
 const TRECHOS = [[1, 75], [75, 150], [150, 225], [225, 300], [1, 300]];
-const ICONE_VAZIO = "https://wow.zamimg.com/images/wow/icons/medium/inv_misc_questionmark.jpg";
 const N = ({ en, pt }) => <><span className="n-en" lang="en">{en}</span><span className="n-pt">{pt || en}</span></>;
 const M = ({ c }) => <Moeda c={Math.round(c)} semCobre={c >= 10000}/>;
 
@@ -96,7 +96,7 @@ export default function GuiaLeveling({ receitas, casa, casaNome, prof, porCasa, 
                       <td className="faixa-pericia">{p.de} – {p.ate}</td>
                       <td>
                         <div className="rec">
-                          <img className="ico-item" src={iconeLongo(p.r.ic) || ICONE_VAZIO} alt="" width="24" height="24" loading="lazy"/>
+                          <IconeReceita ic={p.r.ic} id={p.r.item} tam={24}/>
                           <Link className={`nome-item ${QUALIDADE[p.r.q] || "q1"}`} href={`/mercado/${casa}/item/${p.r.item}`} data-item={p.r.item}><N en={p.r.en} pt={p.r.pt}/></Link>
                           {p.r.cls && <span className="cls">{p.r.cls}</span>}
                         </div>

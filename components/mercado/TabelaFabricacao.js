@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { Moeda } from "@/components/mercado/Pecas";
-import { iconeLongo, QUALIDADE } from "@/lib/mercado";
+import { QUALIDADE } from "@/lib/mercado";
+import IconeReceita from "@/components/mercado/IconeReceita";
 
 const TETO = 300; // perícia máxima no WoW Forever (Artífice)
 const COLUNAS = [
@@ -204,7 +205,7 @@ export default function TabelaFabricacao({ linhas, casa, prof, pericia: periciaI
                     <div className="rec">
                       <button type="button" className={`estrela${favoritas.includes(r.item) ? " on" : ""}`} aria-pressed={favoritas.includes(r.item)}
                         aria-label="Marcar como favorita" onClick={() => alternarFav(r.item)}>★</button>
-                      <img className="ico-item" src={iconeLongo(r.ic) || "https://wow.zamimg.com/images/wow/icons/medium/inv_misc_questionmark.jpg"} alt="" width="24" height="24" loading="lazy"/>
+                      <IconeReceita ic={r.ic} id={r.item} tam={24}/>
                       <Link className={`nome-item ${QUALIDADE[r.q] || "q1"}`} href={`/mercado/${casa}/item/${r.item}`} data-item={r.item}><N en={r.en} pt={r.pt}/></Link>
                       {r.qtd > 1 && <span className="cls">×{r.qtd}</span>}
                       {r.cls && <span className="cls">{r.cls}</span>}
@@ -213,7 +214,7 @@ export default function TabelaFabricacao({ linhas, casa, prof, pericia: periciaI
                       {r.reag.map((g) => (
                         <Link key={g.id} href={`/mercado/${casa}/item/${g.id}`} data-item={g.id} className={g.u == null ? "sem-preco" : undefined}
                           title={g.u == null ? "Sem anúncio na casa" : undefined}>
-                          <img className="ico-item" src={iconeLongo(g.ic) || "https://wow.zamimg.com/images/wow/icons/medium/inv_misc_questionmark.jpg"} alt="" width="18" height="18" loading="lazy"/>
+                          <IconeReceita ic={g.ic} id={g.id} tam={18}/>
                           <span>{g.n.toLocaleString("pt-BR")} <N en={g.en} pt={g.pt}/></span>
                           {g.v && <i className="vend" title="Vendido pelo vendedor de profissão" aria-label="vendedor"/>}
                         </Link>

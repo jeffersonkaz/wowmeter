@@ -124,7 +124,7 @@ async function main() {
       class_id: j.item_class?.id ?? null, subclass_id: j.item_subclass?.id ?? null, class_name: loc(j.item_class?.name, "pt_BR"),
       item_level: j.level ?? null, req_level: j.required_level ?? null, sell_price: j.sell_price ?? null,
       purchase_price: j.purchase_price ?? 0, stack: j.max_count ?? null,
-      icon: m?.assets?.find((a) => a.key === "icon")?.value || null, updated_at: new Date().toISOString() };
+      icon: m?.assets?.find((a) => a.key === "icon")?.value || null, fonte: "blizzard", updated_at: new Date().toISOString() };
   })).filter(Boolean);
   if (itens.length) await upsert("items", itens, "item_id", 500);
   log(`itens das receitas: ${itens.length} atualizados (${faltam.length} faltavam)`);

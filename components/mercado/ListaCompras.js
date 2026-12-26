@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Moeda } from "@/components/mercado/Pecas";
 import { consulta, iconeLongo, iconeCurto, QUALIDADE } from "@/lib/mercado";
+import IconeReceita from "@/components/mercado/IconeReceita";
 
 const N = ({ en, pt }) => <><span className="n-en" lang="en">{en}</span><span className="n-pt">{pt || en}</span></>;
 const ICONE_VAZIO = "https://wow.zamimg.com/images/wow/icons/medium/inv_misc_questionmark.jpg";
@@ -101,7 +102,7 @@ export default function ListaCompras({ casa, casaId, profs }) {
               {total.mats.map((g) => (
                 <tr key={g.id}>
                   <td><Link className="item" href={`/mercado/${casa}/item/${g.id}`} data-item={g.id}>
-                    <img className="ico-item" src={iconeLongo(iconeCurto(g.icon)) || ICONE_VAZIO} alt="" width="22" height="22"/>
+                    <IconeReceita ic={iconeCurto(g.icon)} id={g.id} tam={22}/>
                     <span className={`nome-item ${QUALIDADE[g.q] || "q1"}`}><N en={g.en} pt={g.pt}/></span>
                     {g.vendor && <small className="cls">vendedor</small>}</Link></td>
                   <td>{Math.ceil(g.total).toLocaleString("pt-BR")}</td>

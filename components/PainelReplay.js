@@ -3,7 +3,7 @@
 // Só para chefes de dungeons e raids. Fundo em grade (a imagem do mapa vem depois).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mmss, nomeCurto, num } from "@/lib/formato";
-import { CORES_CLASSES, NOMES_CLASSES, iconeClasse } from "@/lib/classes";
+import { CORES_CLASSES, NOMES_CLASSES, iconeClasse, iconeSpec } from "@/lib/classes";
 import { IconeChip } from "./Magia";
 
 const VELOCIDADES = [0.5, 1, 2, 4];
@@ -23,7 +23,7 @@ function preparar(est, luta) {
     const T = new Float64Array(n), X = new Float64Array(n), Y = new Float64Array(n), D = new Float64Array(n), V = new Float64Array(n);
     for (let i = 0; i < n; i++) { T[i] = u.pts[i * 5]; X[i] = u.pts[i * 5 + 1]; Y[i] = u.pts[i * 5 + 2]; D[i] = u.pts[i * 5 + 3]; V[i] = u.pts[i * 5 + 4]; }
     const classe = u.tipo === "jogador" ? est.classes[guid] || null : null;
-    unidades.push({ guid, nome: u.tipo === "jogador" ? nomeCurto(u.nome) : u.nome, tipo: u.tipo, classe, n, T, X, Y, D, V,
+    unidades.push({ guid, nome: u.tipo === "jogador" ? nomeCurto(u.nome) : u.nome, tipo: u.tipo, classe, spec: est.specs[guid] || null, n, T, X, Y, D, V,
       cor: u.tipo === "jogador" ? (CORES_CLASSES[classe] || COR_SEM_CLASSE) : u.tipo === "chefe" ? "#c0392b" : "#d86a4f",
       mortes: mortes.filter(m => m.guid === guid).map(m => m.t) });
   }
@@ -52,7 +52,8 @@ function preparar(est, luta) {
     for (let i = 0; i < arr.length; i++) acum[i + 1] = acum[i] + arr[i];
     const u = unidades.find(x => x.guid === guid);
     const classe = est.classes[guid] || null;
-    return { guid, nome: u ? u.nome : nomeCurto(est.nomes[guid] || "?"), classe, cor: CORES_CLASSES[classe] || COR_SEM_CLASSE, acum, arr };
+    return { guid, nome: u ? u.nome : nomeCurto(est.nomes[guid] || "?"), classe, spec: est.specs[guid] || null,
+      cor: CORES_CLASSES[classe] || COR_SEM_CLASSE, acum, arr };
   }).filter(x => x.acum[x.acum.length - 1] > 0);
   return { unidades, mortes, caixa: { a0, a1, b0, b1 }, eventos, chefe, duracao: luta.duracao || 1,
     medidor: { dano: acumulado(sr.dano), cura: acumulado(sr.cura) } };
@@ -116,12 +117,13 @@ function corVida(v) {
   return "#e2533f";
 }
 
-// Ícone da classe; até carregar (ou se não carregar) fica um quadradinho na cor da classe
-function IconeClasse({ classe, cor }) {
-  const src = iconeClasse(classe);
+// Ícone da spec (ou da classe, quando a spec não deu para saber); até carregar fica um quadradinho na cor da classe
+const rotuloSpec = (spec, classe) => [spec && spec.nome, NOMES_CLASSES[classe]].filter(Boolean).join(" · ");
+function IconeClasse({ classe, spec, cor }) {
+  const src = spec ? iconeSpec(spec) : iconeClasse(classe);
   const [ok, setOk] = useState(false);
   return (
-    <b className={"rp-classe" + (ok ? " img" : "")} style={{ background: cor }} title={NOMES_CLASSES[classe] || undefined}>
+    <b className={"rp-classe" + (ok ? " img" : "")} style={{ background: cor }} title={rotuloSpec(spec, classe) || undefined}>
       {src && <img src={src} alt="" onLoad={() => setOk(true)} onError={() => setOk(false)}/>}
     </b>
   );
@@ -357,7 +359,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
       }
       if (melhor) {
         const { u, e } = melhor;
-        const linhas = [u.nome, u.tipo === "jogador" ? (NOMES_CLASSES[u.classe] || "Jogador") : u.tipo === "chefe" ? "Chefe" : "Inimigo",
+        const linhas = [u.nome, u.tipo === "jogador" ? (rotuloSpec(u.spec, u.classe) || "Jogador") : u.tipo === "chefe" ? "Chefe" : "Inimigo",
           e.morto ? "Morto" : `Vida: ${e.v.toFixed(0)}%`];
         c.font = "12px Inter, Segoe UI, Arial, sans-serif";
         const w = Math.max(...linhas.map(l => c.measureText(l).width)) + 18;
@@ -483,7 +485,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
               {linhasMedidor.map((m, i) => (
                 <li key={m.guid} className={(m.guid === guid ? "eu " : "") + (foco && foco !== m.guid ? "apagado" : "")}>
                   <i style={{ width: `${100 * m.total / topoMedidor}%`, background: m.cor }}/>
-                  <IconeClasse classe={m.classe} cor={m.cor}/>
+                  <IconeClasse classe={m.classe} spec={m.spec} cor={m.cor}/>
                   <span className="n">{i + 1}. {m.nome}</span>
                   <span className="v">{num(m.total)} <small>({num(m.total / Math.max(1, t))}/s)</small></span>
                 </li>
@@ -514,7 +516,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
       <div className="rp-legenda">
         {jogadores.map(u => (
           <button key={u.guid} type="button" aria-pressed={foco === u.guid} onClick={() => setFoco(f => f === u.guid ? null : u.guid)}>
-            <i style={{ background: u.cor }}/>{u.nome}<small>{NOMES_CLASSES[u.classe] || ""}</small>
+            <i style={{ background: u.cor }}/>{u.nome}<small>{rotuloSpec(u.spec, u.classe)}</small>
           </button>
         ))}
         <span><i className="chefe"/>Chefe</span>

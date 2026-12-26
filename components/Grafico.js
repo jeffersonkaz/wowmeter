@@ -15,7 +15,7 @@ function valorEm(pts, x) {
   return pts[lo][1];
 }
 
-export default function Grafico({ series, xMax, yMax, fmtY = v => Math.round(v), altura = 240, marcas = [], rotulo, degrau = false }) {
+export default function Grafico({ series, xMax, yMax, fmtY = v => Math.round(v), altura = 240, marcas = [], rotulo, degrau = false, onClique, dicaClique }) {
   const ref = useRef(null);
   const caixa = useRef(null);
   const [mouse, setMouse] = useState(null);
@@ -59,7 +59,8 @@ export default function Grafico({ series, xMax, yMax, fmtY = v => Math.round(v),
 
   return (
     <div className="grafico" ref={caixa} onMouseLeave={() => setMouse(null)}>
-      <svg ref={ref} viewBox={`0 0 ${L} ${A}`} role="img" aria-label={rotulo} onMouseMove={move}>
+      <svg ref={ref} viewBox={`0 0 ${L} ${A}`} role="img" aria-label={rotulo} onMouseMove={move}
+        className={onClique ? "clicavel" : undefined} onClick={onClique ? () => { if (mouse) onClique(mouse.x); } : undefined}>
         {[0, 0.25, 0.5, 0.75, 1].map(f => (
           <g key={f}>
             <line className="g-grade" x1={M.e} x2={L - M.d} y1={Y(topo * f)} y2={Y(topo * f)}/>
@@ -84,6 +85,7 @@ export default function Grafico({ series, xMax, yMax, fmtY = v => Math.round(v),
       {mouse && (
         <div className="g-tip" style={{ left: Math.min(mouse.left + 14, mouse.largura - 190) }}>
           <b>{mmss(mouse.x)}</b>
+          {onClique && dicaClique && <small className="g-dica">{dicaClique}</small>}
           {series.map(s => {
             const v = valorEm(s.pts, mouse.x);
             return v === null ? null : <div key={s.nome}><i style={{ background: s.cor }}/>{s.nome}: {fmtY(v)}</div>;

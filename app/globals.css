@@ -193,3 +193,52 @@ ul.itens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:r
 .aura-ico{position:relative;width:36px;height:36px}
 .aura-ico img,.aura-ico i{display:block;width:36px;height:36px;border-radius:3px;background:var(--caixa);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 .aura-ico b{position:absolute;right:2px;bottom:0;font:700 12px Arial;color:#fff;text-shadow:0 0 2px #000}
+
+/* Replay */
+.btn.mini{padding:4px 12px;font-size:13px;min-height:0}
+.grafico svg.clicavel{cursor:pointer}
+.g-tip .g-dica{display:block;color:var(--ouro);font-size:11.5px;margin:-2px 0 4px}
+.replay h2{margin-bottom:14px}
+.rp-topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-bottom:12px}
+.rp-chefe{flex:1 1 320px;display:flex;align-items:center;gap:12px;font-size:14px}
+.rp-chefe span{color:#ffd2c4;font-weight:600;white-space:nowrap}
+.rp-chefe b{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.rp-barra{flex:1;height:12px;background:#2a1712;border:1px solid #5a2a20;border-radius:2px;overflow:hidden}
+.rp-barra i{display:block;height:100%;background:linear-gradient(#d2503b,#9c2f20);transition:width .15s linear}
+.rp-vivos{color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums}
+.rp-corpo{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:start}
+.rp-mapa{position:relative;border:1px solid var(--bronze);background:#130e0a;line-height:0}
+.rp-mapa canvas{display:block;touch-action:none;cursor:grab}
+.rp-mapa canvas:active{cursor:grabbing}
+.rp-mapa canvas:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+.rp-enquadrar{position:absolute;top:10px;left:10px;line-height:1.4;padding:5px 12px;font:600 13px var(--sans);color:var(--ink);background:rgba(20,14,9,.9);border:1px solid var(--bronze);cursor:pointer}
+.rp-enquadrar:hover{color:var(--logo)}
+.rp-lado{border:1px solid var(--div);background:var(--caixa2);padding:10px 12px;min-height:200px}
+.rp-tit{margin:0 0 6px;font:700 11px/1.6 var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:var(--ouro)}
+.rp-eventos{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.35}
+.rp-eventos li{display:grid;grid-template-columns:40px 1fr;gap:0 8px;padding:5px 0;border-top:1px solid var(--div)}
+.rp-eventos li:first-child{border-top:0}
+.rp-eventos li small{grid-row:span 2;color:var(--ink2);font-variant-numeric:tabular-nums;padding-top:1px}
+.rp-eventos li>span:nth-child(2){font-weight:600}
+.rp-eventos .chips{font-size:13px}
+.rp-eventos .chips span{padding:0;gap:6px}
+.rp-eventos .chips i{width:18px;height:18px}
+.rp-eventos li.rp-morte b{color:var(--fail)}
+.rp-controles{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:12px}
+.rp-play{width:44px;height:40px;font-size:15px;color:#1a120c;background:linear-gradient(#efd08b,#ce9345);border:0;cursor:pointer;flex:none}
+.rp-controles input[type=range]{flex:1 1 240px;accent-color:var(--ouro)}
+.rp-tempo{font-variant-numeric:tabular-nums;color:var(--ink);min-width:96px}
+.rp-vel{display:flex;border:1px solid var(--bronze)}
+.rp-vel button{padding:6px 10px;font:600 13px var(--sans);color:var(--ink2);background:none;border:0;border-left:1px solid var(--div);cursor:pointer}
+.rp-vel button:first-child{border-left:0}
+.rp-vel button[aria-pressed=true]{color:#1a120c;background:var(--ouro)}
+.rp-legenda{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:12px;font-size:13.5px;color:var(--ink2)}
+.rp-legenda button,.rp-legenda span{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;background:none;border:1px solid var(--div);color:var(--ink);font:inherit;cursor:pointer}
+.rp-legenda span{cursor:default;color:var(--ink2);border-color:transparent}
+.rp-legenda button[aria-pressed=true]{border-color:var(--ouro);background:rgba(237,188,104,.1)}
+.rp-legenda small{color:var(--ink2);font-size:12px}
+.rp-legenda i{width:12px;height:12px;border-radius:50%;flex:none;font-style:normal}
+.rp-legenda i.chefe{width:16px;height:16px;background:#c0392b;box-shadow:0 0 0 2px #0d0906}
+.rp-legenda i.add{width:10px;height:10px;background:#d86a4f}
+.rp-legenda i.x{width:auto;height:auto;border-radius:0;color:#ff5a45;font-weight:700}
+@media (max-width:900px){.rp-corpo{grid-template-columns:1fr}.rp-lado{min-height:0}}

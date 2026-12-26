@@ -7,7 +7,7 @@ const ROTULO = { dano: "Golpe", cura: "Cura", escudo: "Escudo" };
 
 function hhmmss(ts) { return (ts || "").split(" ")[1]?.slice(0, 8) || ""; }
 
-function Morte({ m, est, destaque }) {
+function Morte({ m, est, destaque, onReplay, temReplay }) {
   const final = [...m.eventos].reverse().find(e => e.tipo === "dano");
   const luta = m.luta ? est.lutas.find(l => l.chave === m.luta) : null;
   return (
@@ -15,6 +15,9 @@ function Morte({ m, est, destaque }) {
       <header>
         <b>✝ {nomeCurto(m.nome)}</b>
         <span>{hhmmss(m.ts)}{luta ? ` · ${luta.nome}${luta.tentativa > 1 ? ` (${luta.tentativa}ª)` : ""}` : " · fora dos chefes"}</span>
+        {luta && onReplay && temReplay(luta) && (
+          <button type="button" className="btn sec mini" onClick={() => onReplay(luta.chave, m.t - luta.t0 - 6)}>Ver no replay ▶</button>
+        )}
         {final && <span className="final">Golpe final: <b>{final.nome}</b> de {nomeCurto(final.de)} ({num(final.valor)}{final.overkill ? `, ${num(final.overkill)} a mais` : ""})</span>}
       </header>
       {m.eventos.length ? (
@@ -42,13 +45,13 @@ function Morte({ m, est, destaque }) {
   );
 }
 
-export default function PainelMortes({ est, chave, guid }) {
+export default function PainelMortes({ est, chave, guid, onReplay, temReplay }) {
   const mortes = est.mortes.filter(m => chave === "tudo" || (chave === "trash" ? !m.luta : m.luta === chave));
   return (
     <section className="sec">
       <p className="chamada">Mortes</p>
       <h2>{mortes.length ? `${mortes.length} ${mortes.length === 1 ? "morte" : "mortes"}` : "Ninguém morreu aqui"}</h2>
-      {mortes.map((m, i) => <Morte key={i} m={m} est={est} destaque={m.guid === guid}/>)}
+      {mortes.map((m, i) => <Morte key={i} m={m} est={est} destaque={m.guid === guid} onReplay={onReplay} temReplay={temReplay}/>)}
       {mortes.length > 0 && <p className="nota">Os últimos 12 segundos antes de cada morte. {est.avancado ? "A vida depois de cada golpe vem do registro avançado." : "Ligue o registro avançado para ver a vida depois de cada golpe."}</p>}
     </section>
   );

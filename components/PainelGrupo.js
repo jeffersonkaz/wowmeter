@@ -29,7 +29,8 @@ function Linha({ p, est, chave, maior, onEscolher, ativo }) {
   );
 }
 
-export default function PainelGrupo({ est, chave, luta, jogadores, guid, onEscolher }) {
+export default function PainelGrupo({ est, chave, luta, jogadores, guid, onEscolher, onReplay }) {
+  const clique = luta && onReplay ? { onClique: x => onReplay(luta.chave, x), dicaClique: "Clique para ver no replay" } : {};
   const lista = [...jogadores].sort((a, b) => (totalDano(b) + totalCura(b)) - (totalDano(a) + totalCura(a)));
   const maior = Math.max(0, ...lista.map(p => Math.max(totalDano(p), totalCura(p))));
   const danoGrupo = lista.reduce((s, p) => s + totalDano(p), 0);
@@ -70,7 +71,7 @@ export default function PainelGrupo({ est, chave, luta, jogadores, guid, onEscol
           <p className="chamada">Ao longo da luta</p>
           <h2>Vida do chefe</h2>
           <Grafico series={vidaChefe} xMax={luta.duracao} yMax={100} fmtY={v => `${Math.round(v)}%`} marcas={marcas}
-            rotulo={`Vida de ${luta.chefe ? luta.chefe.nome : "chefe"} durante a luta`}/>
+            rotulo={`Vida de ${luta.chefe ? luta.chefe.nome : "chefe"} durante a luta`} {...clique}/>
           {!est.avancado && <p className="nota">Sem o registro avançado, o log não traz a vida do chefe.</p>}
         </section>
       )}
@@ -79,7 +80,7 @@ export default function PainelGrupo({ est, chave, luta, jogadores, guid, onEscol
           <p className="chamada">Ao longo da luta</p>
           <h2>Dano por segundo do grupo</h2>
           <Grafico series={dpsSeries} xMax={luta.duracao} fmtY={v => num(v)} marcas={marcas}
-            rotulo="Dano por segundo de cada jogador durante a luta"/>
+            rotulo="Dano por segundo de cada jogador durante a luta" {...clique}/>
           <p className="nota">Média dos últimos 5 segundos. As linhas verticais são as mortes.</p>
         </section>
       )}

@@ -11,15 +11,18 @@ import PainelMortes from "./PainelMortes";
 import PainelAuras from "./PainelAuras";
 import PainelLancamentos from "./PainelLancamentos";
 import PainelFicha from "./PainelFicha";
+import PainelReplay from "./PainelReplay";
 import Tooltip from "./Tooltip";
 
 const INICIAL = "Ou arraste o arquivo WoWCombatLog para qualquer lugar desta página.";
-const ABAS = ["grupo", "dano", "cura", "recebido", "mortes", "auras", "lancamentos", "ficha"];
-const NOMES_ABAS = { grupo: "Grupo", dano: "Dano", cura: "Cura", recebido: "Recebido", mortes: "Mortes", auras: "Auras", lancamentos: "Lançamentos", ficha: "Ficha" };
+const ABAS = ["grupo", "dano", "cura", "recebido", "mortes", "auras", "lancamentos", "ficha", "replay"];
+const NOMES_ABAS = { grupo: "Grupo", dano: "Dano", cura: "Cura", recebido: "Recebido", mortes: "Mortes", auras: "Auras", lancamentos: "Lançamentos", ficha: "Ficha", replay: "Replay" };
 const temAlgo = j => Object.keys(j.habs).length || Object.keys(j.curas).length || j.danoRecebido || j.nLancados;
 const rotuloLuta = l => `${hora(l.inicio)} · ${l.nome}${l.tentativa > 1 ? ` (${l.tentativa}ª)` : ""} · ${mmss(l.duracao)} · ${l.sucesso ? "morto" : l.sucesso === false ? "não matou" : "?"}`;
 const lerLocal = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const gravarLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// Replay: só chefes de dungeons e raids, com posições do registro avançado
+export const temReplay = (est, l) => !!(l && l.instanciada && est.posicoes[l.chave] && Object.keys(est.posicoes[l.chave]).length);
 
 export default function Medidor() {
   const [dados, setDados] = useState(null); // { est }
@@ -29,6 +32,7 @@ export default function Medidor() {
   const [status, setStatus] = useState(INICIAL);
   const [sobre, setSobre] = useState(false);
   const [rotuloCopiar, setRotuloCopiar] = useState("Copiar resumo");
+  const [replayT, setReplayT] = useState(null); // momento para abrir o replay (vindo das mortes ou dos gráficos)
   const inputRef = useRef(null);
   const resultadoRef = useRef(null);
   const abaRefs = useRef({});
@@ -88,7 +92,19 @@ export default function Medidor() {
     .sort((a, b) => (totalDano(b) + totalCura(b)) - (totalDano(a) + totalCura(a))) : [];
   const j = seg ? (seg.jogadores[guid] || jogadoresSeg[0] || null) : null;
   const luta = est ? est.lutas.find(l => l.chave === chave) || null : null;
+  const comReplay = est ? temReplay(est, luta) : false;
+  const abas = ABAS.filter(a => a !== "replay" || comReplay);
   temDados.current = !!j;
+
+  // a aba Replay some quando a luta escolhida não tem replay: volta para Grupo
+  useEffect(() => { if (est && aba === "replay" && !comReplay) setAba("grupo"); }, [est, aba, comReplay]);
+
+  function irReplay(chaveLuta, tempo) {
+    setChave(chaveLuta);
+    setReplayT({ t: Math.max(0, tempo), n: Date.now() });
+    setAba("replay");
+    resultadoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   useEffect(() => { if (j) gravarLocal("relatorio-jogador", nomeCurto(j.nome)); }, [j]);
   useEffect(() => { if (temDados.current) gravarLocal("relatorio-aba", aba); }, [aba, j]);
@@ -118,8 +134,8 @@ export default function Medidor() {
 
   function teclaAbas(e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const i = ABAS.indexOf(aba);
-    const nova = ABAS[(i + (e.key === "ArrowRight" ? 1 : ABAS.length - 1)) % ABAS.length];
+    const i = abas.indexOf(aba);
+    const nova = abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
     setAba(nova);
     abaRefs.current[nova]?.focus();
   }
@@ -185,7 +201,7 @@ export default function Medidor() {
           <div className="ctrl">
             <div className="ctrl-dir">
               <label htmlFor="luta">Luta</label>
-              <select id="luta" value={chave} onChange={e => setChave(e.target.value)}>
+              <select id="luta" value={chave} onChange={e => { setChave(e.target.value); setReplayT(null); }}>
                 <option value="tudo">Tudo ({mmss(est.tFim || 0)})</option>
                 {est.lutas.length > 0 && <option value="trash">Fora dos chefes</option>}
                 {est.lutas.map(l => <option key={l.chave} value={l.chave}>{rotuloLuta(l)}</option>)}
@@ -198,7 +214,7 @@ export default function Medidor() {
             </div>
           </div>
           <div className="abas" role="tablist" aria-label="Tipo de análise" onKeyDown={teclaAbas}>
-            {ABAS.map(a => (
+            {abas.map(a => (
               <button key={a} ref={el => { abaRefs.current[a] = el; }} type="button" role="tab" id={`aba-${a}`} aria-controls={`painel-${a}`}
                 aria-selected={aba === a} tabIndex={aba === a ? 0 : -1} onClick={() => setAba(a)}>
                 {NOMES_ABAS[a]}
@@ -207,14 +223,15 @@ export default function Medidor() {
           </div>
 
           <div id={`painel-${aba}`} role="tabpanel" aria-labelledby={`aba-${aba}`} className="painel">
-            {aba === "grupo" && <PainelGrupo est={est} chave={chave} luta={luta} jogadores={jogadoresSeg} guid={j.guid} onEscolher={escolher}/>}
+            {aba === "grupo" && <PainelGrupo est={est} chave={chave} luta={luta} jogadores={jogadoresSeg} guid={j.guid} onEscolher={escolher} onReplay={comReplay ? irReplay : null}/>}
             {aba === "dano" && <PainelDano est={est} chave={chave} luta={luta} j={j}/>}
             {aba === "cura" && <PainelCura est={est} chave={chave} luta={luta} j={j}/>}
             {aba === "recebido" && <PainelRecebido est={est} chave={chave} j={j}/>}
-            {aba === "mortes" && <PainelMortes est={est} chave={chave} guid={j.guid}/>}
+            {aba === "mortes" && <PainelMortes est={est} chave={chave} guid={j.guid} onReplay={irReplay} temReplay={l => temReplay(est, l)}/>}
             {aba === "auras" && <PainelAuras est={est} chave={chave} luta={luta} j={j}/>}
             {aba === "lancamentos" && <PainelLancamentos est={est} chave={chave} luta={luta} j={j}/>}
             {aba === "ficha" && <PainelFicha est={est} luta={luta} j={j}/>}
+            {aba === "replay" && comReplay && <PainelReplay key={luta.chave} est={est} luta={luta} guid={j.guid} pulo={replayT}/>}
           </div>
         </div>
       )}

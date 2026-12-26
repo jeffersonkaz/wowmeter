@@ -2,7 +2,7 @@
 // Aba Replay: a luta contra o chefe vista de cima, com as posições do registro avançado.
 // Só para chefes de dungeons e raids. Fundo em grade (a imagem do mapa vem depois).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { mmss, nomeCurto } from "@/lib/formato";
+import { mmss, nomeCurto, num } from "@/lib/formato";
 import { CORES_CLASSES, NOMES_CLASSES } from "@/lib/classes";
 import { IconeChip } from "./Magia";
 
@@ -44,8 +44,18 @@ function preparar(est, luta) {
     .map(([t, guid, spellId, nome, escola]) => ({ t, guid, h: { nome, spellId, escola, tipo: "spell" } }));
   for (const m of mortes) eventos.push({ t: m.t, guid: m.guid, morte: true });
   eventos.sort((x, y) => x.t - y.t);
-  const chefe = (est.series[luta.chave] && est.series[luta.chave].chefe) || [];
-  return { unidades, mortes, caixa: { a0, a1, b0, b1 }, eventos, chefe, duracao: luta.duracao || 1 };
+  const sr = est.series[luta.chave] || {};
+  const chefe = sr.chefe || [];
+  // medidor: soma acumulada por segundo (acum[i] = total até o fim do segundo i-1)
+  const acumulado = mapa => Object.entries(mapa || {}).map(([guid, arr]) => {
+    const acum = new Float64Array(arr.length + 1);
+    for (let i = 0; i < arr.length; i++) acum[i + 1] = acum[i] + arr[i];
+    const u = unidades.find(x => x.guid === guid);
+    const classe = est.classes[guid] || null;
+    return { guid, nome: u ? u.nome : nomeCurto(est.nomes[guid] || "?"), cor: CORES_CLASSES[classe] || COR_SEM_CLASSE, acum, arr };
+  }).filter(x => x.acum[x.acum.length - 1] > 0);
+  return { unidades, mortes, caixa: { a0, a1, b0, b1 }, eventos, chefe, duracao: luta.duracao || 1,
+    medidor: { dano: acumulado(sr.dano), cura: acumulado(sr.cura) } };
 }
 
 function busca(T, n, t) { // último índice com T[i] <= t
@@ -110,7 +120,7 @@ function corVida(v) {
 
 export default function PainelReplay({ est, luta, guid, pulo }) {
   const dados = useMemo(() => preparar(est, luta), [est, luta]);
-  const { unidades, caixa, eventos, chefe, duracao } = dados;
+  const { unidades, caixa, eventos, chefe, duracao, medidor } = dados;
   const [t, setT] = useState(() => Math.max(0, Math.min(duracao, (pulo && pulo.t) || 0)));
   const [tocando, setTocando] = useState(false);
   const [vel, setVel] = useState(1);
@@ -118,6 +128,9 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
   const [vista, setVista] = useState(null); // { ca, cb, zoom } — null: enquadramento automático
   const [hover, setHover] = useState(null);
   const [tam, setTam] = useState({ w: 900, h: 560 });
+  const [z, setZ] = useState(() => { try { const v = +localStorage.getItem("replay-tamanho"); return v >= 0.4 && v <= 2.5 ? v : 1; } catch (e) { return 1; } });
+  const [medida, setMedida] = useState("dano"); // medidor: dano ou cura
+  useEffect(() => { try { localStorage.setItem("replay-tamanho", String(z)); } catch (e) {} }, [z]);
   const tRef = useRef(t);
   const canvasRef = useRef(null);
   const caixaRef = useRef(null);
@@ -230,7 +243,8 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
         if (!e) continue;
         const [x, y] = tela(e.a, e.b);
         c.strokeStyle = "#ff5a45"; c.lineWidth = 3; c.globalAlpha = apagadoFoco(u) ? 0.3 : 0.9;
-        c.beginPath(); c.moveTo(x - 7, y - 7); c.lineTo(x + 7, y + 7); c.moveTo(x + 7, y - 7); c.lineTo(x - 7, y + 7); c.stroke();
+        const m = 7 * z; c.lineWidth = Math.max(1.5, 3 * z);
+        c.beginPath(); c.moveTo(x - m, y - m); c.lineTo(x + m, y + m); c.moveTo(x + m, y - m); c.lineTo(x - m, y + m); c.stroke();
       }
     }
     c.globalAlpha = 1;
@@ -246,45 +260,47 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
       if (u.tipo === "inimigo") {
         if (e.morto) {
           c.strokeStyle = "#8a7a66"; c.lineWidth = 2;
-          c.beginPath(); c.moveTo(x - 4, y - 4); c.lineTo(x + 4, y + 4); c.moveTo(x + 4, y - 4); c.lineTo(x - 4, y + 4); c.stroke();
+          const m = 4 * z;
+          c.beginPath(); c.moveTo(x - m, y - m); c.lineTo(x + m, y + m); c.moveTo(x + m, y - m); c.lineTo(x - m, y + m); c.stroke();
         } else {
           c.fillStyle = u.cor; c.strokeStyle = "#1a0f0a"; c.lineWidth = 1.5;
-          c.beginPath(); c.arc(x, y, 5, 0, 2 * Math.PI); c.fill(); c.stroke();
+          c.beginPath(); c.arc(x, y, 5 * z, 0, 2 * Math.PI); c.fill(); c.stroke();
         }
         continue;
       }
-      const r = u.tipo === "chefe" ? 12 : 7;
+      const r = (u.tipo === "chefe" ? 12 : 7) * z;
       if (e.morto) {
         c.fillStyle = "#5b524a";
         c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill();
       } else {
         // direção
         const dx = -Math.sin(e.d), dy = -Math.cos(e.d);
-        const p = r + (u.tipo === "chefe" ? 9 : 7);
+        const p = r + (u.tipo === "chefe" ? 9 : 7) * z, ab = 4 * z;
         c.fillStyle = u.cor;
         c.beginPath();
         c.moveTo(x + dx * p, y + dy * p);
-        c.lineTo(x + dx * (r + 1) - dy * 4, y + dy * (r + 1) + dx * 4);
-        c.lineTo(x + dx * (r + 1) + dy * 4, y + dy * (r + 1) - dx * 4);
+        c.lineTo(x + dx * (r + 1) - dy * ab, y + dy * (r + 1) + dx * ab);
+        c.lineTo(x + dx * (r + 1) + dy * ab, y + dy * (r + 1) - dx * ab);
         c.closePath(); c.fill();
         // corpo
         c.strokeStyle = "#0d0906"; c.lineWidth = 2;
         c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
         // anel de vida
-        c.strokeStyle = "rgba(0,0,0,.55)"; c.lineWidth = 3;
-        c.beginPath(); c.arc(x, y, r + 3.5, 0, 2 * Math.PI); c.stroke();
+        const ra = r + 3.5 * z;
+        c.strokeStyle = "rgba(0,0,0,.55)"; c.lineWidth = Math.max(1.5, 3 * z);
+        c.beginPath(); c.arc(x, y, ra, 0, 2 * Math.PI); c.stroke();
         c.strokeStyle = corVida(e.v);
-        c.beginPath(); c.arc(x, y, r + 3.5, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0, Math.min(100, e.v)) / 100); c.stroke();
+        c.beginPath(); c.arc(x, y, ra, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0, Math.min(100, e.v)) / 100); c.stroke();
         if (u.tipo === "chefe") {
-          c.fillStyle = "#fff3d6"; c.font = "bold 13px Inter, Segoe UI, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillStyle = "#fff3d6"; c.font = `bold ${Math.round(13 * z)}px Inter, Segoe UI, Arial, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
           c.fillText("☠", x, y + 1); c.textBaseline = "alphabetic";
         }
         if (u.guid === guid) { // você
           c.strokeStyle = "#ffe1a3"; c.lineWidth = 1.5; c.setLineDash([3, 3]);
-          c.beginPath(); c.arc(x, y, r + 8, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+          c.beginPath(); c.arc(x, y, r + 8 * z, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
         }
       }
-      corpos.push([x, y, r + 5]);
+      corpos.push([x, y, r + 5 * z]);
       rotulos.push({ u, x, y, r, alfa, prio: u.tipo === "chefe" ? 0 : u.guid === guid ? 1 : 2 });
     }
     c.globalAlpha = 1;
@@ -296,7 +312,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
     for (const L of rotulos) {
       const chefe = L.u.tipo === "chefe";
       c.font = (chefe ? "600 13px" : "12px") + " Inter, Segoe UI, Arial, sans-serif";
-      const w = c.measureText(L.u.nome).width + 4, h = 15, d = L.r + 6;
+      const w = c.measureText(L.u.nome).width + 4, h = 15, d = L.r + 6 * z;
       const opcoes = [[L.x - w / 2, L.y + d], [L.x - w / 2, L.y - d - h], [L.x + d + 2, L.y - h / 2], [L.x - d - 2 - w, L.y - h / 2]];
       if (chefe) opcoes.unshift(opcoes.splice(1, 1)[0]); // o chefe prefere em cima
       let melhor = null, menor = Infinity;
@@ -321,7 +337,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
 
     // dica ao passar o mouse
     if (hover) {
-      let melhor = null, dist = 16;
+      let melhor = null, dist = Math.max(10, 16 * z);
       for (const { u, e } of agora) {
         if (!e) continue;
         const [x, y] = tela(e.a, e.b);
@@ -343,7 +359,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
         linhas.forEach((l, i) => { c.fillStyle = i === 0 ? "#ffe1a3" : "#c5b392"; c.fillText(l, bx + 9, by + 17 + i * 17); });
       }
     }
-  }, [agora, tam, v.k, v.ca, v.cb, tela, foco, hover, guid, t]);
+  }, [agora, tam, v.k, v.ca, v.cb, tela, foco, hover, guid, t, z]);
 
   // zoom na roda do mouse (em volta do cursor) e arrastar para mover
   useEffect(() => {
@@ -396,6 +412,13 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
   }
 
   const vidaChefe = vidaDoChefe(chefe, t);
+  const linhasMedidor = medidor[medida].map(m => {
+    const i = Math.floor(t), n = m.arr.length;
+    const total = i >= n ? m.acum[n] : m.acum[i] + m.arr[i] * (t - i);
+    return { ...m, total };
+  }).filter(m => m.total > 0).sort((a, b) => b.total - a.total);
+  const topoMedidor = linhasMedidor.length ? linhasMedidor[0].total : 1;
+  const somaMedidor = linhasMedidor.reduce((a, m) => a + m.total, 0);
   const recentes = eventos.filter(e => e.t <= t && e.t > t - 8).slice(-9).reverse();
   const porGuid = useMemo(() => Object.fromEntries(unidades.map(u => [u.guid, u])), [unidades]);
   const jogadores = unidades.filter(u => u.tipo === "jogador");
@@ -431,6 +454,30 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
           <div className="rp-vel" role="group" aria-label="Velocidade">
             {VELOCIDADES.map(x => <button key={x} type="button" aria-pressed={vel === x} onClick={() => setVel(x)}>{String(x).replace(".", ",")}x</button>)}
           </div>
+          <label className="rp-tam">Tamanho
+            <input type="range" min={0.4} max={2.5} step={0.1} value={z} onChange={e => setZ(+e.target.value)} aria-label="Tamanho das bolinhas"/>
+            <span>{Math.round(z * 100)}%</span>
+          </label>
+        </div>
+        <div className="rp-medidor">
+          <div className="rp-med-topo">
+            <div className="rp-med-abas" role="group" aria-label="O que medir">
+              <button type="button" aria-pressed={medida === "dano"} onClick={() => setMedida("dano")}>Dano</button>
+              <button type="button" aria-pressed={medida === "cura"} onClick={() => setMedida("cura")}>Cura</button>
+            </div>
+            <span>{num(somaMedidor)} {medida === "dano" ? "de dano" : "de cura"} · {num(somaMedidor / Math.max(1, t))}/s do grupo</span>
+          </div>
+          {linhasMedidor.length ? (
+            <ol className={"rp-med-lista" + (linhasMedidor.length > 10 ? " varias" : "")}>
+              {linhasMedidor.map((m, i) => (
+                <li key={m.guid} className={(m.guid === guid ? "eu " : "") + (foco && foco !== m.guid ? "apagado" : "")}>
+                  <i style={{ width: `${100 * m.total / topoMedidor}%`, background: m.cor }}/>
+                  <span className="n">{i + 1}. {m.nome}</span>
+                  <span className="v">{num(m.total)} <small>({num(m.total / Math.max(1, t))}/s)</small></span>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="nota">{medida === "dano" ? "Nenhum dano até aqui." : "Nenhuma cura até aqui."}</p>}
         </div>
         </div>
         <aside className="rp-lado">
@@ -462,7 +509,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
         <span><i className="add"/>Inimigos</span>
         <span><i className="x">✕</i>Morte</span>
       </div>
-      <p className="nota">Visto de cima, com o norte para cima. As posições vêm do registro avançado: cada um aparece quando entra no log (golpe, cura, magia), e o movimento entre um ponto e outro é ligado em linha reta. Pontos apagados estão há mais de 3 segundos sem posição. Roda do mouse: zoom; arrastar: mover; clique duplo: enquadrar de novo. Espaço toca e pausa; as setas andam 5 segundos (com Shift, 1). Clique num nome para destacar o jogador.</p>
+      <p className="nota">Visto de cima, com o norte para cima. As posições vêm do registro avançado: cada um aparece quando entra no log (golpe, cura, magia), e o movimento entre um ponto e outro é ligado em linha reta. Pontos apagados estão há mais de 3 segundos sem posição. Roda do mouse: zoom; arrastar: mover; clique duplo: enquadrar de novo. Espaço toca e pausa; as setas andam 5 segundos (com Shift, 1). Clique num nome para destacar o jogador. O medidor soma o dano (ou a cura efetiva) de cada um até o momento do replay; por segundo = pelo tempo de luta até ali.</p>
     </section>
   );
 }

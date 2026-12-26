@@ -3,7 +3,7 @@
 // Só para chefes de dungeons e raids. Fundo em grade (a imagem do mapa vem depois).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mmss, nomeCurto, num } from "@/lib/formato";
-import { CORES_CLASSES, NOMES_CLASSES } from "@/lib/classes";
+import { CORES_CLASSES, NOMES_CLASSES, iconeClasse } from "@/lib/classes";
 import { IconeChip } from "./Magia";
 
 const VELOCIDADES = [0.5, 1, 2, 4];
@@ -52,7 +52,7 @@ function preparar(est, luta) {
     for (let i = 0; i < arr.length; i++) acum[i + 1] = acum[i] + arr[i];
     const u = unidades.find(x => x.guid === guid);
     const classe = est.classes[guid] || null;
-    return { guid, nome: u ? u.nome : nomeCurto(est.nomes[guid] || "?"), cor: CORES_CLASSES[classe] || COR_SEM_CLASSE, acum, arr };
+    return { guid, nome: u ? u.nome : nomeCurto(est.nomes[guid] || "?"), classe, cor: CORES_CLASSES[classe] || COR_SEM_CLASSE, acum, arr };
   }).filter(x => x.acum[x.acum.length - 1] > 0);
   return { unidades, mortes, caixa: { a0, a1, b0, b1 }, eventos, chefe, duracao: luta.duracao || 1,
     medidor: { dano: acumulado(sr.dano), cura: acumulado(sr.cura) } };
@@ -114,6 +114,17 @@ function corVida(v) {
   if (v > 60) return "#5fcf6b";
   if (v > 30) return "#e8c547";
   return "#e2533f";
+}
+
+// Ícone da classe; até carregar (ou se não carregar) fica um quadradinho na cor da classe
+function IconeClasse({ classe, cor }) {
+  const src = iconeClasse(classe);
+  const [ok, setOk] = useState(false);
+  return (
+    <b className={"rp-classe" + (ok ? " img" : "")} style={{ background: cor }} title={NOMES_CLASSES[classe] || undefined}>
+      {src && <img src={src} alt="" onLoad={() => setOk(true)} onError={() => setOk(false)}/>}
+    </b>
+  );
 }
 
 // ---------- componente
@@ -472,6 +483,7 @@ export default function PainelReplay({ est, luta, guid, pulo }) {
               {linhasMedidor.map((m, i) => (
                 <li key={m.guid} className={(m.guid === guid ? "eu " : "") + (foco && foco !== m.guid ? "apagado" : "")}>
                   <i style={{ width: `${100 * m.total / topoMedidor}%`, background: m.cor }}/>
+                  <IconeClasse classe={m.classe} cor={m.cor}/>
                   <span className="n">{i + 1}. {m.nome}</span>
                   <span className="v">{num(m.total)} <small>({num(m.total / Math.max(1, t))}/s)</small></span>
                 </li>
